@@ -1597,10 +1597,24 @@ const sess = {
 let USER = sess.get();          // {token, sid, cls, no, name, exp}
 let SAVED = {};                 // task id → {blocks, passed, total, time}
 let ROSTER = null;
+/* Device + IP sent with login / Save (checks for someone doing others' work). 記錄設備及 IP，防止代做。 */
+const DEV_ID = (() => {
+  let d = store.get('vecBlockly_dev');
+  if (!d) { d = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); store.set('vecBlockly_dev', d); }
+  return d;
+})();
+let PUBLIC_IP = '';
+const ipReady = fetch('https://api.ipify.org?format=json').then(r => r.json()).then(j => { PUBLIC_IP = j.ip || ''; }).catch(() => {});
+async function clientInfo(){
+  await Promise.race([ipReady, new Promise(r => setTimeout(r, 1500))]);
+  return {dev:DEV_ID, ip:PUBLIC_IP, ua:navigator.userAgent, scr:`${screen.width}x${screen.height}`};
+}
 async function api(action, data){
   if (!API_URL) throw new Error('Login is not set up yet. Ask your teacher. / 登入功能尚未設定，請問老師。');
   let r;
-  try { r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({action}, data || {}))}); }
+  const body = Object.assign({action}, data || {});
+  if (action === 'login' || action === 'save') body.client = await clientInfo();
+  try { r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)}); }
   catch(e){ throw new Error('Cannot reach the server — check the internet. / 連不上伺服器，請檢查網絡。'); }
   const j = await r.json().catch(() => ({ok:false, error:'Server error 伺服器錯誤 (' + r.status + ')'}));
   if (!j.ok) {
