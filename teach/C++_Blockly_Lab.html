@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -339,6 +339,10 @@ header #bLogin.in{background:rgba(255,255,255,.18);font-weight:600}
 #loginDlg select,#loginDlg input{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink)}
 #loginDlg .row{display:flex;gap:8px;margin-top:6px}
 #loginDlg .row .sp{flex:1}
+/* Login gate: nothing visible before login. 未登入不顯示任何內容。 */
+html.locked main.app,html.locked #wb,html.locked header .tabs-ex,html.locked #cwSel,html.locked #bProb,html.locked #bWb,html.locked #bProj{visibility:hidden}
+html.locked #lgCancel{display:none}
+html.locked #loginDlg::backdrop{background:var(--bg)}
 html.proj table.res,html.proj table.res td pre{font-size:13px}
 </style>
 </head>
@@ -1621,6 +1625,7 @@ function setUser(u){
   const b = $('bLogin');
   b.textContent = u ? `👤 ${u.cls} ${String(u.no).padStart(2, '0')} ${u.name} · Logout 登出` : '🔑 Login 登入';
   b.classList.toggle('in', !!u);
+  document.documentElement.classList.toggle('locked', !u);
   if (!u) SAVED = {};
 }
 /* Server copy wins only when it is newer than this browser's copy. 伺服器版本較新時才覆蓋本機。 */
@@ -1639,7 +1644,7 @@ function fillStudents(){
 async function openLogin(){
   lgMsg(''); $('lgPw').value = '';
   if (!$('loginDlg').open) $('loginDlg').showModal();
-  if (ROSTER) return;
+  if (ROSTER) { $('lgStu').value = ''; return; }
   $('lgCls').innerHTML = '<option>Loading… 載入中</option>'; $('lgStu').innerHTML = '';
   try {
     ROSTER = (await api('roster')).classes;
@@ -1648,7 +1653,8 @@ async function openLogin(){
   } catch(e){ $('lgCls').innerHTML = ''; lgMsg(e.message); }
 }
 $('lgCls').onchange = fillStudents;
-$('lgCancel').onclick = () => $('loginDlg').close();
+$('lgCancel').onclick = () => { if (USER) $('loginDlg').close(); };
+$('loginDlg').addEventListener('cancel', e => { if (!USER) e.preventDefault(); });   // Esc cannot skip login 不能用 Esc 跳過登入
 $('lgPw').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^0-9X]/g, '').slice(0, 8); };
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
@@ -1668,7 +1674,7 @@ $('loginForm').onsubmit = async e => {
 $('bLogin').onclick = () => {
   if (!USER) return openLogin();
   if (EX[cur].kind === 'cw' && SAVED[EX[cur].id] && SAVED[EX[cur].id].blocks !== wsJSON() && !confirm('You have unsaved changes. Log out anyway? / 有未儲存的修改，仍要登出？')) return;
-  setUser(null); selectEx(cur);
+  setUser(null); selectEx(cur); openLogin();
 };
 /* Run every test, then upload blocks + C++ + score. 先跑全部測試，再上傳積木、程式碼及分數。 */
 $('bSave').onclick = async () => {
@@ -1688,6 +1694,7 @@ $('bSave').onclick = async () => {
 };
 setUser(USER);
 if (USER) api('load', {token:USER.token}).then(r => { mergeSaved(r.saved); selectEx(cur); }).catch(() => {});
+else setTimeout(openLogin, 0);
 
 /* ================= Toolbar ================= */
 $('exTabs').innerHTML = EX.map((e, i) => e.kind === 'cw' ? '' : `<button data-i="${i}">${e.id} ${e.title} <small>${e.zh}</small></button>`).join('');
