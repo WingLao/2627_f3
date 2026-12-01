@@ -324,6 +324,21 @@ html.proj #code,html.proj .outbox,html.proj textarea,html.proj .now,html.proj .v
 html.proj .cell{min-width:46px;height:42px}
 html.proj #problem pre,html.proj #problem code{font-size:13px}
 html.proj .hint,html.proj label.small,html.proj .legend{font-size:12px}
+/* ClassWork selector + login 課堂練習選單及登入 */
+header #cwSel{flex:0 0 auto;max-width:230px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:#fff}
+header #cwSel option{color:var(--ink);background:var(--panel)}
+header #cwSel.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+header #bLogin.in{background:rgba(255,255,255,.18);font-weight:600}
+#bSave[hidden],#ansSel[hidden]{display:none}
+#saveStat.dirty{color:var(--warn);font-weight:600}
+#saveStat.okk{color:var(--ok)}
+#loginDlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:18px 20px;width:min(360px,calc(100vw - 32px))}
+#loginDlg::backdrop{background:rgba(0,0,0,.45)}
+#loginDlg h3{margin:0 0 12px;font-size:15px}
+#loginDlg label{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+#loginDlg select,#loginDlg input{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink)}
+#loginDlg .row{display:flex;gap:8px;margin-top:6px}
+#loginDlg .row .sp{flex:1}
 html.proj table.res,html.proj table.res td pre{font-size:13px}
 </style>
 </head>
@@ -334,7 +349,9 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
   </a>
   <h1>Unit 4 · Vector Blockly Lab <small>積木學 C++ vector</small></h1>
   <div class="tabs-ex" id="exTabs"></div>
+  <select class="btn" id="cwSel" title="ClassWork 課堂練習"></select>
   <span class="sp"></span>
+  <button class="btn" id="bLogin" title="Student login 學生登入">🔑 Login 登入</button>
   <button class="btn tog" id="bProb" title="Show / hide the problem / 顯示或隱藏題目">📄 Problem 題目</button>
   <button class="btn tog" id="bWb" title="Notes and drawings for this example / 本題的白板筆記">📝 Whiteboard 白板筆記</button>
   <button class="btn tog" id="bProj" title="Bigger text for the projector / 放大字體">🖥 Projector 投影</button>
@@ -348,6 +365,8 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
       <button class="btn" id="bClear" title="Keep only int main() / 只保留主程式">Clear 清空</button>
       <button class="btn" id="bUndo" title="Undo / 復原">↶</button>
       <button class="btn" id="bRedo" title="Redo / 重做">↷</button>
+      <button class="btn pri" id="bSave" title="Save to your account / 儲存到你的帳戶">💾 Save 儲存</button>
+      <span class="hint" id="saveStat"></span>
       <span class="sp"></span>
       <span class="hint" id="wsHint">Drag blocks into int main() / 把積木拖進 int main()</span>
     </div>
@@ -392,6 +411,17 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
     <div id="flowWrap"><div id="flow"></div></div>
   </section>
 </main>
+<dialog id="loginDlg" aria-label="Student login 學生登入">
+  <form id="loginForm" autocomplete="off">
+    <h3>Student Login 學生登入</h3>
+    <label class="small">Class 班別<select id="lgCls" class="btn"></select></label>
+    <label class="small">Student 學生<select id="lgStu" class="btn"></select></label>
+    <label class="small">Password 密碼 · birthdate 出生日期 YYYYMMDD
+      <input id="lgPw" type="password" inputmode="numeric" maxlength="8" placeholder="e.g. 20110315" autocomplete="off"></label>
+    <div id="lgMsg"></div>
+    <div class="row"><span class="sp"></span><button type="button" class="btn" id="lgCancel">Cancel 取消</button><button type="submit" class="btn pri" id="lgGo">Login 登入</button></div>
+  </form>
+</dialog>
 <aside id="wb" hidden aria-label="Whiteboard 白板筆記">
   <div class="card-head">📝 Whiteboard 白板筆記 <span class="legend" id="wbTitle"></span><span class="hint" id="wbStatus"></span><span class="sp"></span>
     <button class="btn" id="wbFull" title="Full screen / 全螢幕">⤢</button><button class="btn" id="wbClose" title="Close / 收起">✕</button></div>
@@ -473,6 +503,21 @@ const EX = [
           'Move the <code>sort</code> block below the max/min output. / 把 sort 移到輸出之後。'],
    answers:[['Answer 參考答案', ()=>ans44()]] }
 ];
+/* ================= ClassWork (no answers 不提供答案) ================= */
+EX.push(
+ {"id": "CW 4-0A", "kind": "cw", "title": "Print with Index", "zh": "索引及數值", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Print each value with its index, one per line.", "zhs": "把 N 個整數存入 vector，每行輸出一個索引及數值。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "N lines. Line k (starting from 0): <code>v[k] = value</code>. / 共 N 行，格式為 <code>v[索引] = 數值</code>。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["3\n-4 0 12", "v[0] = -4\nv[1] = 0\nv[2] = 12"], ["1\n7", "v[0] = 7"], ["5\n10 20 30 40 50", "v[0] = 10\nv[1] = 20\nv[2] = 30\nv[3] = 40\nv[4] = 50"], ["4\n-10 5 0 100", "v[0] = -10\nv[1] = 5\nv[2] = 0\nv[3] = 100"]], "hint": "Index i starts at 0. Print the text <code>\"v[\"</code>, then i, then <code>\"] = \"</code>, then <code>v[i]</code>, then a new line. / 索引由 0 開始，每行最後換行。", "answers": []},
+ {"id": "CW 4-0B", "kind": "cw", "title": "Size, First and Last", "zh": "長度、首尾", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Print its size, its first value and its last value.", "zhs": "把 N 個整數存入 vector，輸出長度、第一個數及最後一個數。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Line 1: size. Line 2: first value. Line 3: last value. / 三行依次輸出長度、第一個數、最後一個數。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n7 2 9 5", "4\n7\n5"], ["1\n-8", "1\n-8\n-8"], ["6\n3 1 4 1 5 9", "6\n3\n9"], ["2\n0 -100", "2\n0\n-100"]], "hint": "The last index is size − 1, not size. / 最後一格的索引是 size − 1，不是 size。", "answers": []},
+ {"id": "CW 4-0C", "kind": "cw", "title": "Double Every Value", "zh": "每個數乘 2", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Multiply every element in the vector by 2, then print the vector.", "zhs": "把 N 個整數存入 vector，將每個元素乘 2（修改 vector 本身），再印出。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print the doubled values on one line, separated by single spaces. / 一行輸出乘 2 後的數值，以單一空格分隔。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n7 2 9 5", "14 4 18 10"], ["1\n0", "0"], ["5\n-3 4 -50 1 100", "-6 8 -100 2 200"], ["3\n6 6 6", "12 12 12"]], "hint": "Three steps: store → change every <code>v[i]</code> → print as in Example 4-0. / 分三步：存入、修改、印出。", "answers": []},
+ {"id": "CW 4-1", "kind": "cw", "title": "Vector Sum of Squares", "zh": "平方總和", "lvl": "Level 1 ★★", "from": "Example 4-1", "en": "Read N integers into a vector and print the sum of their squares.", "zhs": "把 N 個整數存入 vector，輸出各數平方的總和。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print one integer: the sum of squares. / 輸出平方總和。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n2 -3 0 5", "38"], ["1\n0", "0"], ["3\n10 -10 1", "201"], ["5\n1 2 3 4 5", "55"]], "hint": "Keep <code>push_back(x)</code>; add <code>x * x</code> to the total each time. / 保留儲存動作；每次把 x * x 加入總和。", "answers": []},
+ {"id": "CW 4-2", "kind": "cw", "title": "Vector Average", "zh": "平均分", "lvl": "Level 1 ★★", "from": "Example 4-1", "en": "Read N scores into a vector and print their average.", "zhs": "把 N 個分數存入 vector，輸出平均分。", "inF": "Line 1: N. Line 2: N integer scores. / 第一行 N；第二行 N 個整數分數。", "outF": "Print the average to exactly 2 decimal places. / 輸出平均分，固定兩位小數。", "cons": "1 ≤ N ≤ 100; 0 ≤ score ≤ 100", "tests": [["4\n61 62 63 64", "62.50"], ["1\n100", "100.00"], ["3\n0 0 1", "0.33"], ["3\n70 80 85", "78.33"], ["6\n55 60 72 88 91 49", "69.17"]], "hint": "int ÷ int drops the decimal part — convert to <code>double( )</code> first, and print with 2 decimal places. / 整數相除會捨去小數。", "answers": []},
+ {"id": "CW 4-3", "kind": "cw", "title": "Reverse Vector", "zh": "倒序輸出", "lvl": "Level 2 ★★★", "from": "Example 4-2", "en": "Read N integers and print them in reverse order.", "zhs": "倒序輸出 vector。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print values from last to first, separated by single spaces. / 由最後至最前輸出，以單一空格分隔。", "cons": "1 ≤ N ≤ 100", "tests": [["5\n1 2 3 4 5", "5 4 3 2 1"], ["1\n42", "42"], ["4\n-1 0 7 -9", "-9 7 0 -1"], ["6\n5 5 3 3 1 1", "1 1 3 3 5 5"]], "hint": "Use indexes; do not use <code>reverse()</code>. / 用索引，不可用 reverse()。", "answers": []},
+ {"id": "CW 4-4", "kind": "cw", "title": "Even and Odd Vectors", "zh": "奇偶分組", "lvl": "Level 2 ★★★", "from": "Example 4-2", "en": "Read N integers. Put evens in one vector and odds in another.", "zhs": "分開儲存偶數及奇數。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Line 1: even values. Line 2: odd values. Keep input order; separate by single spaces. Print EMPTY for an empty group. / 第一行偶數；第二行奇數；空組輸出 EMPTY。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["5\n3 8 1 6 5", "8 6\n3 1 5"], ["3\n2 4 0", "2 4 0\nEMPTY"], ["4\n1 3 5 7", "EMPTY\n1 3 5 7"], ["6\n13 12 7 10 21 0", "12 10 0\n13 7 21"], ["1\n9", "EMPTY\n9"]], "hint": "Test each value with <code>% 2</code>. / 用 % 2 判斷。", "answers": []},
+ {"id": "CW 4-5", "kind": "cw", "title": "Frequency Count", "zh": "數字次數", "lvl": "Level 3 ★★★★", "from": "Example 4-3", "en": "Read N digits (0–9) and print the frequency of each digit from 0 to 9.", "zhs": "統計 0 至 9 每個數字出現次數。", "inF": "Line 1: N. Line 2: N digits. / 第一行 N；第二行 N 個數字。", "outF": "Print ten counts in one line, separated by single spaces. / 一行輸出十個數量，以單一空格分隔。", "cons": "1 ≤ N ≤ 1000; 0 ≤ digit ≤ 9", "tests": [["5\n1 2 1 0 2", "1 2 2 0 0 0 0 0 0 0"], ["1\n9", "0 0 0 0 0 0 0 0 0 1"], ["10\n0 1 2 3 4 5 6 7 8 9", "1 1 1 1 1 1 1 1 1 1"], ["8\n7 7 7 3 3 0 9 7", "1 0 0 2 0 0 0 4 0 1"]], "hint": "Use a vector of size 10. / 使用長度 10 的 vector。", "answers": []},
+ {"id": "CW 4-6", "kind": "cw", "title": "Most Frequent Digit", "zh": "最多次的數字", "lvl": "Level 3 ★★★★", "from": "Example 4-3", "en": "Read N digits (0–9). Print the digit that occurs most often and its count. If counts tie, choose the smallest digit.", "zhs": "找出出現最多次的數字及次數；並列時選數值最小的數字。", "inF": "Line 1: N. Line 2: N digits. / 第一行 N；第二行 N 個數字。", "outF": "Print the chosen digit and its count on one line, separated by a single space. / 同一行輸出數字及次數，以單一空格分隔。", "cons": "1 ≤ N ≤ 1000; 0 ≤ digit ≤ 9", "tests": [["7\n3 1 3 2 1 2 9", "1 2"], ["1\n5", "5 1"], ["6\n9 9 8 8 0 4", "8 2"], ["5\n4 4 4 2 4", "4 4"], ["10\n0 1 2 3 4 5 6 7 8 9", "0 1"]], "hint": "Count first. Scan digits 0 to 9; update the best only when a count is strictly larger. / 由小至大檢查，只有次數更大才更新。", "answers": []},
+ {"id": "CW 4-7", "kind": "cw", "title": "Vector Statistics", "zh": "輸入至 -1 的統計", "lvl": "Level 4 ★★★★★", "from": "Example 4-4", "en": "Read integers until -1. Print the maximum, minimum, average to 2 decimals, and sorted values.", "zhs": "輸入至 -1，輸出最大、最小、平均（兩位小數）及排序結果。", "inF": "One line of integers ending with -1. / 一行整數，以 -1 結束。", "outF": "Line 1: max. Line 2: min. Line 3: average (2 d.p.). Line 4: sorted values. / 依序輸出最大、最小、平均、排序。", "cons": "1 to 100 values before -1; values are 0–1000", "tests": [["4 9 1 6 -1", "9\n1\n5.00\n1 4 6 9"], ["5 -1", "5\n5\n5.00\n5"], ["0 0 0 -1", "0\n0\n0.00\n0 0 0"], ["10 3 7 3 100 -1", "100\n3\n24.60\n3 3 7 10 100"], ["8 1 -1", "8\n1\n4.50\n1 8"]], "hint": "Use the <code>while (cin &gt;&gt; x &amp;&amp; x != -1)</code> block in Loops. Do not store or count the -1. / 遇到 -1 就停止；-1 不加入 vector。", "answers": []},
+ {"id": "CW 4-8", "kind": "cw", "title": "Second Largest", "zh": "第二大", "lvl": "Level 4 ★★★★★", "from": "Example 4-4", "en": "Given N distinct integers, print the second largest value.", "zhs": "找第二大數值。", "inF": "Line 1: N. Line 2: N distinct integers. / 第一行 N；第二行 N 個相異整數。", "outF": "Print the second largest value. / 輸出第二大值。", "cons": "2 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["5\n8 2 11 5 7", "8"], ["2\n3 -5", "-5"], ["4\n-1 -7 -3 -2", "-2"], ["6\n100 -100 50 99 0 1000", "100"]], "hint": "After sorting, where is the largest value? Where is the one just before it? / 排序後最大值在哪一格？它前面一格呢？", "answers": []}
+);
+
 
 /* ================= Block definitions ================= */
 const COL = {prog:'#5B6B7F', v:'#C0504D', io:'#2E86AB', vec:'#D9822B', loop:'#3C9D5D', logic:'#7B5EA7', math:'#4A69BD', free:'#455A64'};
@@ -597,6 +642,10 @@ Blockly.common.defineBlocksWithJsonArray([
   tooltip:'Read every value in order (a copy: changing x does not change v). / 逐一讀取每個值（複本：改 x 不會改到 v）。'},
  {type:'cpp_foreach', message0:'for ( %1 & %2 : %3 ) {', args0:[tdd('TYPE',['auto']), fi('VAR','x'), fi('VEC','v')], message1:'%1', args1:[is('DO')], message2:'}', ...ST, colour:COL.loop, extensions:['names'],
   tooltip:'Visit every slot; & lets you change it. / 走訪每一格，& 可修改該格。'},
+ {type:'cpp_while', message0:'while ( %1 ) {', args0:[iv('COND')], message1:'%1', args1:[is('DO')], message2:'}', inputsInline:true, ...ST, colour:COL.loop,
+  tooltip:'Repeat while the condition is true. / 條件成立就重複。'},
+ {type:'cpp_cin_expr', message0:'cin >> %1', args0:[fi('VAR','x')], ...EXPR, colour:COL.io, extensions:['names'],
+  tooltip:'Read one value into the variable; true if a value was read. / 讀入一個值；成功讀入即為真。'},
  {type:'cpp_if', message0:'if ( %1 ) {', args0:[iv('COND')], message1:'%1', args1:[is('DO')], message2:'}', inputsInline:true, ...ST, colour:COL.logic, tooltip:'Run only when true. / 條件成立才執行。'},
  {type:'cpp_if_else', message0:'if ( %1 ) {', args0:[iv('COND')], message1:'%1', args1:[is('DO')], message2:'} else {', message3:'%1', args3:[is('ELSE')], message4:'}', inputsInline:true, ...ST, colour:COL.logic,
   tooltip:'Two branches. / 兩個分支。'},
@@ -772,7 +821,10 @@ const TOOLBOX = {kind:'categoryToolbox', contents:[
    tb(forL('i', num(0), '<', V('n'), '++', [])),
    tb(forL('i', ar(isz('v'), '-', num(1)), '>=', num(0), '--', [])),
    tb(forEachVal('x', 'v', [])),
-   tb(forEach('x', 'v', []))]},
+   tb(forEach('x', 'v', [])),
+   lbl('Read until -1 讀到 -1 為止'),
+   tb(B('cpp_while', {}, {COND:B('cpp_logic', {OP:'&&'}, {A:B('cpp_cin_expr', {VAR:'x'}), B:cmp(V('x'), '!=', num(-1))})})),
+   tb(B('cpp_while', {}, {COND:B('cpp_cin_expr', {VAR:'x'})}))]},
  {kind:'category', name:'Logic 條件', colour:COL.logic, contents:[
    tb(iff(cmp(V('i'), '>', num(0)), [])), tb(ifElse(emp('v'), [], [])),
    tb(cmp(V('x'), '>', num(0))), tb(B('cpp_logic', {OP:'&&'})), tb(B('cpp_not')), tb(B('cpp_bool', {VAL:'true'}))]},
@@ -814,7 +866,7 @@ function tyOf(b){
     case 'cpp_var': { const s = SYM[f(b, 'NAME')]; return s && !s.vec ? s.t : '?'; }
     case 'cpp_index': case 'cpp_vec_end': case 'cpp_vec_minmax': return elemOf(f(b, 'VEC'));
     case 'cpp_size': case 'cpp_int_size': case 'cpp_vec_count': return 'int';
-    case 'cpp_empty': case 'cpp_compare': case 'cpp_logic': case 'cpp_not': return 'bool';
+    case 'cpp_empty': case 'cpp_compare': case 'cpp_logic': case 'cpp_not': case 'cpp_cin_expr': return 'bool';
     case 'cpp_string': return 'string';
     case 'cpp_manip': return f(b, 'VAL') === 'fixed' ? 'manip' : 'string';
     case 'cpp_setprec': return 'manip';
@@ -892,6 +944,8 @@ Object.assign(C.forBlock, {
     return `for (int ${v} = ${cv(b, 'FROM', O.NONE)}; ${v} ${f(b, 'CMP')} ${cv(b, 'TO', O.REL)}; ${v}${f(b, 'STEP')}) {\n${C.statementToCode(b, 'DO')}}\n`; },
   cpp_foreach_val: b => `for (${f(b, 'TYPE')} ${f(b, 'VAR')} : ${f(b, 'VEC')}) {\n${C.statementToCode(b, 'DO')}}\n`,
   cpp_foreach: b => `for (${f(b, 'TYPE')} &${f(b, 'VAR')} : ${f(b, 'VEC')}) {\n${C.statementToCode(b, 'DO')}}\n`,
+  cpp_while: b => `while (${cv(b, 'COND', O.NONE)}) {\n${C.statementToCode(b, 'DO')}}\n`,
+  cpp_cin_expr: b => [`cin >> ${f(b, 'VAR')}`, O.SHIFT],
   cpp_if: b => `if (${cv(b, 'COND', O.NONE)}) {\n${C.statementToCode(b, 'DO')}}\n`,
   cpp_if_else: b => `if (${cv(b, 'COND', O.NONE)}) {\n${C.statementToCode(b, 'DO')}} else {\n${C.statementToCode(b, 'ELSE')}}\n`,
   cpp_compare: b => cbin(b, relOrd(f(b, 'OP'))),
@@ -906,7 +960,7 @@ Object.assign(C.forBlock, {
 
 /* ================= JS runtime generator ================= */
 let NAMES = [], GET = '[]', KCOUNT = 0;
-const LOOP_TYPES = new Set(['cpp_for', 'cpp_foreach', 'cpp_foreach_val']);
+const LOOP_TYPES = new Set(['cpp_for', 'cpp_foreach', 'cpp_foreach_val', 'cpp_while']);
 J.scrub_ = function(block, code, thisOnly){
   const nb = block.nextConnection && block.nextConnection.targetBlock();
   const nextCode = (thisOnly || !nb) ? '' : this.blockToCode(nb);
@@ -1008,6 +1062,11 @@ Object.assign(J.forBlock, {
   cpp_foreach_val(b){ const v = u(f(b, 'VAR')), vec = u(f(b, 'VEC')), k = '__k' + (KCOUNT++), t = f(b, 'TYPE');
     const val = t === 'auto' ? `${vec}[${k}]` : conv(`${vec}[${k}]`, t);
     return `for (let ${k} = 0; ${k} < __len(${vec}, ${qs(f(b, 'VEC'))}); ${k}++) {\n  __tick();\n  let ${v} = ${val};\n  __step(${qs(b.id)}, ${GET});\n${J.statementToCode(b, 'DO')}}\n`; },
+  cpp_while: b => `while (${jv(b, 'COND', O.NONE)}) {\n  __tick();\n  __step(${qs(b.id)}, ${GET});\n${J.statementToCode(b, 'DO')}}\n`,
+  cpp_cin_expr(b){ const v = f(b, 'VAR'), s = SYM[v];
+    if (!s) throw new RunErr(`'${v}' was not declared — add a declaration block first. / 變數 ${v} 未宣告。`, b.id);
+    if (s.vec) throw new RunErr(`cin >> ${v}: a whole vector cannot be read — use a variable. / 不能直接讀入整個 vector。`, b.id);
+    return [`(__has() ? (${u(v)} = __cin(${qs(s.t)}), true) : false)`, O.ATOMIC]; },
   cpp_if: b => `if (${jv(b, 'COND', O.NONE)}) {\n${J.statementToCode(b, 'DO')}}\n`,
   cpp_if_else: b => `if (${jv(b, 'COND', O.NONE)}) {\n${J.statementToCode(b, 'DO')}} else {\n${J.statementToCode(b, 'ELSE')}}\n`,
   cpp_compare: b => { const op = f(b, 'OP'), ord = relOrd(op); return [jsBin(jv(b, 'A', ord + 0.5), op, jv(b, 'B', ord), ty(b, 'A'), ty(b, 'B')).js, O.ATOMIC]; },
@@ -1043,7 +1102,8 @@ new ResizeObserver(() => Blockly.svgResize(ws)).observe(document.getElementById(
 const $ = id => document.getElementById(id);
 let cur = 0, lineMap = {}, codeLines = [], traceData = null, tPos = 0, playTimer = null, loading = false;
 const store = {get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }};
-const keyOf = i => 'vecBlockly_' + EX[i].id;
+/* ClassWork blocks are kept per student on shared lab PCs. 課堂練習按學生分開儲存。 */
+const keyOf = i => EX[i].kind === 'cw' && USER ? `vecBlockly_${USER.sid}_${EX[i].id}` : 'vecBlockly_' + EX[i].id;
 const getMain = () => ws.getTopBlocks(true).find(b => b.type === 'cpp_main');
 
 function loadBody(body){
@@ -1053,26 +1113,46 @@ function loadBody(body){
   loading = false;
   refresh(); save();
 }
-function save(){ store.set(keyOf(cur), JSON.stringify(Blockly.serialization.workspaces.save(ws))); }
+const wsJSON = () => JSON.stringify(Blockly.serialization.workspaces.save(ws));
+function save(){ store.set(keyOf(cur), wsJSON()); store.set(keyOf(cur) + '_t', String(Date.now())); saveStatus(); }
 function selectEx(i){
   if (i !== cur) setTimeout(wbSwitch, 0);
   if (traceData) stopTrace();
   cur = i;
-  [...$('exTabs').children].forEach((b, k) => b.classList.toggle('on', k === i));
+  [...$('exTabs').children].forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+  $('cwSel').value = EX[i].kind === 'cw' ? String(i) : ''; $('cwSel').classList.toggle('on', EX[i].kind === 'cw');
   renderProblem();
   const s = store.get(keyOf(i));
   let ok = false;
   if (s) { try { loading = true; ws.clear(); Blockly.serialization.workspaces.load(JSON.parse(s), ws); ok = !!getMain(); } catch(e){ ok = false; } loading = false; }
   if (!ok) loadBody(starter()); else refresh();
   $('ansSel').innerHTML = `<option value="">Load answer… 載入參考答案</option>` + EX[i].answers.map((a, k) => `<option value="${k}">${a[0]}</option>`).join('');
+  $('ansSel').hidden = !EX[i].answers.length;
+  $('bSave').hidden = EX[i].kind !== 'cw';
   setInput(0);
   $('out').textContent = ''; $('runMsg').innerHTML = ''; $('testRes').innerHTML = '';
+  saveStatus();
 }
 function confirmReplace(){ return ws.getAllBlocks(false).length <= 3 || confirm('Replace your current blocks? / 取代目前的積木？'); }
 
 /* ================= Problem panel ================= */
 function renderProblem(){
   const e = EX[cur], t = e.tests[0];
+  if (e.kind === 'cw') {
+    $('problem').innerHTML = `
+    <div class="lvl">ClassWork ${e.id.slice(3)} · ${e.lvl} · From 對應 ${e.from}</div>
+    <h2>${e.title} <span class="zh" style="font-size:12px">${e.zh}</span></h2>
+    <h3>Problem 題目</h3><p>${e.en}</p><p class="zh">${e.zhs}</p>
+    <h3>Input 輸入</h3><p>${e.inF}</p>
+    <h3>Output 輸出</h3><p>${e.outF}</p>
+    <h3>Constraints 限制</h3><p class="mono" style="font-size:10.5px">${e.cons}</p>
+    <h3>Sample 範例</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="hint">Input</span><pre>${t[0]}</pre></div><div><span class="hint">Output</span><pre>${t[1]}</pre></div></div>
+    <div class="predict"><b>Test all 全部測試：</b>Sample + ${e.tests.length - 1} hidden tests 隱藏測試。<br><span class="hint">Think about edge cases: N = 1, negatives, zeros. / 想想邊界情況：N = 1、負數、0。</span></div>
+    <h3>Hint 提示</h3><p>${e.hint}</p>
+    <h3>Submit 提交</h3><p>Log in, then press <b>💾 Save 儲存</b>. Save again after every change. / 登入後按「儲存」；每次修改後再儲存。</p>`;
+    return;
+  }
   $('problem').innerHTML = `
     <div class="lvl">Example ${e.id} · ${e.lvl}</div>
     <h2>${e.title} <span class="zh" style="font-size:12px">${e.zh}</span></h2>
@@ -1089,14 +1169,14 @@ function renderProblem(){
 }
 function setInput(k){
   $('inp').value = EX[cur].tests[k][0];
-  $('inChips').innerHTML = EX[cur].tests.map((t, j) => `<button class="btn" data-k="${j}">${j ? 'Test ' + (j + 1) : 'Sample 範例'}</button>`).join('');
+  $('inChips').innerHTML = (EX[cur].kind === 'cw' ? EX[cur].tests.slice(0, 1) : EX[cur].tests).map((t, j) => `<button class="btn" data-k="${j}">${j ? 'Test ' + (j + 1) : 'Sample 範例'}</button>`).join('');
 }
 
 /* ================= Code panel ================= */
 function esc(s){ return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function hl(s){
   if (/^\s*#/.test(s)) return `<span class="t-pre">${esc(s)}</span>`;
-  const re = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\/\/.*$)|\b(\d+(?:\.\d+)?)\b|\b(int|double|for|if|else|return|using|namespace|vector)\b|\b(cin|cout|fixed|setprecision|sort|push_back|size|empty|begin|end|std)\b|(___)/g;
+  const re = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\/\/.*$)|\b(\d+(?:\.\d+)?)\b|\b(int|double|for|while|if|else|return|using|namespace|vector)\b|\b(cin|cout|fixed|setprecision|sort|push_back|size|empty|begin|end|std)\b|(___)/g;
   let out = '', last = 0, m;
   while ((m = re.exec(s))) {
     out += esc(s.slice(last, m.index));
@@ -1182,7 +1262,7 @@ function compile(){
     return {fn, names:NAMES.slice(), loops:new Set(LOOPVARS)};
   } catch(e){ if (e.blockId) flagBlock(e.blockId); throw e; }
 }
-const RT_NAMES = {__cin:1, __out:1, __step:1, __tick:1, __ix:1, __idiv:1, __imod:1, __missing:1, __vec:1, __push:1, __len:1, __sort:1, __reverse:1,
+const RT_NAMES = {__has:1, __cin:1,__out:1, __step:1, __tick:1, __ix:1, __idiv:1, __imod:1, __missing:1, __vec:1, __push:1, __len:1, __sort:1, __reverse:1,
   __g:1, __conv:1, __err:1, __end:1, __mm:1, __count:1, __pop_back:1, __clear:1, __insert:1, __erase:1};
 function fmt(v){
   if (typeof v === 'boolean') return v ? '1' : '0';
@@ -1199,6 +1279,7 @@ function execute(prog, input, record){
   const nonEmpty = (a, n, what) => { isVec(a, n); if (!a.length) throw E(`${what} on an empty vector '${n}' — there is no element. / 空 vector 沒有元素。`); };
   const cmpv = (x, y) => x < y ? -1 : x > y ? 1 : 0;
   const api = {
+    __has(){ return p < tok.length; },
     __cin(T){
       if (p >= tok.length) throw E('cin: no more input — the program reads more values than given. / 輸入已讀完（讀取次數多於資料數量）。');
       const t = tok[p++];
@@ -1259,6 +1340,9 @@ function judge(got, exp){
   if (n(got) === n(exp)) return ['pass', '✓ Pass 正確'];
   const t = s => n(s).split('\n').map(l => l.replace(/\s+$/, '')).join('\n');
   if (t(got) === t(exp)) return ['pass', '✓ Pass 正確（行末空格不計）'];
+  /* Learning mode: same values in the same order count as correct. 學習模式：數值及次序相同即算正確。 */
+  const w = s => s.trim().toLowerCase().split(/\s+/).join(' ');
+  if (w(got) === w(exp)) return ['pass', '✓ Pass 正確（空格／換行／大小寫不同，不扣分）'];
   return ['fail', '✗ Wrong 錯誤'];
 }
 
@@ -1269,7 +1353,7 @@ $('bRun').onclick = () => {
   $('out').textContent = showWS(r.out);
   if (r.err) { $('runMsg').innerHTML = `<div class="msg err">Runtime error 執行錯誤：${esc(r.err)}</div>`; flagBlock(r.blockId); }
   else {
-    const k = EX[cur].tests.findIndex(t => t[0].trim() === $('inp').value.trim());
+    const k = (EX[cur].kind === 'cw' ? EX[cur].tests.slice(0, 1) : EX[cur].tests).findIndex(t => t[0].trim() === $('inp').value.trim());
     if (k >= 0) { const [c, label] = judge(r.out, EX[cur].tests[k][1]); $('runMsg').innerHTML = `<div class="msg ${c === 'pass' ? 'ok' : c === 'pe' ? 'warn' : 'err'}">${label}</div>`; }
     else $('runMsg').innerHTML = `<div class="msg ok">Finished 程式結束</div>`;
   }
@@ -1278,11 +1362,13 @@ $('bTest').onclick = () => {
   $('runMsg').innerHTML = ''; $('out').textContent = '';
   let prog; try { prog = compile(); } catch(e){ $('runMsg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
   let passed = 0;
+  const hide = EX[cur].kind === 'cw', H = '<span class="hint">hidden 隱藏</span>';
   const rows = EX[cur].tests.map(([inp, exp], k) => {
     const r = execute(prog, inp, false);
     let c, label;
-    if (r.err) { c = 'fail'; label = '✗ ' + esc(r.err); } else { [c, label] = judge(r.out, exp); }
+    if (r.err) { c = 'fail'; label = '✗ ' + (hide && k ? 'Runtime error 執行錯誤' : esc(r.err)); } else { [c, label] = judge(r.out, exp); }
     if (c === 'pass') passed++;
+    if (hide && k) return `<tr><td>Hidden ${k}</td><td>${H}</td><td>${H}</td><td>${H}</td><td class="${c}">${label}</td></tr>`;
     return `<tr><td>${k ? 'Test ' + (k + 1) : 'Sample'}</td><td><pre>${esc(inp)}</pre></td><td><pre>${esc(showWS(exp))}</pre></td><td><pre>${esc(showWS(r.out))}</pre></td><td class="${c}">${label}</td></tr>`;
   }).join('');
   const all = passed === EX[cur].tests.length;
@@ -1383,6 +1469,11 @@ function buildFlow(){
         const ex = build(b.getInputTargetBlock('DO'), [[d, `${cond} 是：進入迴圈`]]);
         link(ex.map(([fr, l]) => [fr, (l ? l + '；' : '') + `${v}${f(b, 'STEP')}（${v} ${up ? '加' : '減'} 1）`]), d);
         ins = [[d, `${cond} 否：離開迴圈`]];
+      } else if (t === 'cpp_while') {
+        const cond = cv(b, 'COND', O.NONE);
+        const d = node(b, 'dia', `while (${cond}) ?`); link(ins, d);
+        link(build(b.getInputTargetBlock('DO'), [[d, 'true 是：進入迴圈']]), d);
+        ins = [[d, 'false 否：離開迴圈']];
       } else if (t === 'cpp_foreach' || t === 'cpp_foreach_val') {
         const d = node(b, 'dia', `for (${f(b, 'TYPE')} ${t === 'cpp_foreach' ? '&' : ''}${f(b, 'VAR')} : ${f(b, 'VEC')})\n${f(b, 'VEC')} 還有下一個值？ next value?`); link(ins, d);
         link(build(b.getInputTargetBlock('DO'), [[d, '有：放入 ' + f(b, 'VAR')]]), d);
@@ -1459,7 +1550,7 @@ function wbLoad(){
   wbEx = cur; let b = null;
   try { b = JSON.parse(store.get(wbKey(cur)) || 'null'); } catch(e){ b = null; }
   wbPost({type:'oj:load', board:b});
-  $('wbTitle').textContent = `Example ${EX[cur].id} · ${EX[cur].title}`; wbStat('');
+  $('wbTitle').textContent = `${EX[cur].kind === 'cw' ? 'ClassWork ' + EX[cur].id.slice(3) : 'Example ' + EX[cur].id} · ${EX[cur].title}`; wbStat('');
 }
 async function wbSwitch(){ if (!wbReady) return; await wbSave(); wbLoad(); }
 window.addEventListener('message', e => {
@@ -1492,9 +1583,117 @@ $('bProj').onclick = () => setProj(!document.documentElement.classList.contains(
 { const sp = store.get('vecBlockly_prob'); setProb(sp ? sp === '1' : window.innerWidth >= 1500); }
 if (store.get('vecBlockly_proj') === '1') setProj(true);
 
+/* ================= Login + Save 登入及儲存 (Google Apps Script) ================= */
+/* Paste the Apps Script Web App URL here after deployment. 部署後把網址貼在這裡。 */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxspsSX-7_c30P-Lju5rEB-bXQGBYPmk0E8zkA0o1eKKcRLzqqcp0G_X5Zc_7oPQfh0KA/exec';
+const sess = {
+  get(){ try { const a = JSON.parse(sessionStorage.getItem('vecBlockly_user') || 'null'); return a && a.exp > Date.now() ? a : null; } catch(e){ return null; } },
+  set(a){ try { a ? sessionStorage.setItem('vecBlockly_user', JSON.stringify(a)) : sessionStorage.removeItem('vecBlockly_user'); } catch(e){} }
+};
+let USER = sess.get();          // {token, sid, cls, no, name, exp}
+let SAVED = {};                 // task id → {blocks, passed, total, time}
+let ROSTER = null;
+async function api(action, data){
+  if (!API_URL) throw new Error('Login is not set up yet. Ask your teacher. / 登入功能尚未設定，請問老師。');
+  let r;
+  try { r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({action}, data || {}))}); }
+  catch(e){ throw new Error('Cannot reach the server — check the internet. / 連不上伺服器，請檢查網絡。'); }
+  const j = await r.json().catch(() => ({ok:false, error:'Server error 伺服器錯誤 (' + r.status + ')'}));
+  if (!j.ok) {
+    if (j.code === 'AUTH') { setUser(null); openLogin(); }
+    throw new Error(j.error || 'Server error 伺服器錯誤');
+  }
+  return j;
+}
+const hhmm = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('en-GB', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'}); };
+function saveStatus(){
+  const el = $('saveStat'); if (!el || !EX[cur]) return;
+  el.className = 'hint';
+  if (EX[cur].kind !== 'cw') { el.textContent = ''; return; }
+  if (!USER) { el.textContent = 'Log in to save 登入後可儲存'; return; }
+  const s = SAVED[EX[cur].id];
+  if (!s) { el.textContent = 'Not saved yet 未儲存'; el.className = 'hint dirty'; return; }
+  if (s.blocks !== wsJSON()) { el.textContent = '● Unsaved changes 有未儲存的修改'; el.className = 'hint dirty'; return; }
+  el.textContent = `✓ Saved 已儲存 ${hhmm(s.time)} · ${s.passed}/${s.total}`; el.className = 'hint okk';
+}
+function setUser(u){
+  USER = u; sess.set(u);
+  const b = $('bLogin');
+  b.textContent = u ? `👤 ${u.cls} ${String(u.no).padStart(2, '0')} ${u.name} · Logout 登出` : '🔑 Login 登入';
+  b.classList.toggle('in', !!u);
+  if (!u) SAVED = {};
+}
+/* Server copy wins only when it is newer than this browser's copy. 伺服器版本較新時才覆蓋本機。 */
+function mergeSaved(saved){
+  SAVED = saved || {};
+  for (const [task, s] of Object.entries(SAVED)) {
+    const k = `vecBlockly_${USER.sid}_${task}`, lt = +(store.get(k + '_t') || 0);
+    if (!store.get(k) || new Date(s.time).getTime() > lt) { store.set(k, s.blocks); store.set(k + '_t', String(new Date(s.time).getTime())); }
+  }
+}
+function lgMsg(t, cls){ $('lgMsg').innerHTML = t ? `<div class="msg ${cls || 'err'}">${esc(t)}</div>` : ''; }
+function fillStudents(){
+  const list = (ROSTER && ROSTER[$('lgCls').value]) || [];
+  $('lgStu').innerHTML = '<option value="">— choose 請選擇 —</option>' + list.map(([no, name]) => `<option value="${no}">${String(no).padStart(2, '0')} ${esc(name)}</option>`).join('');
+}
+async function openLogin(){
+  lgMsg(''); $('lgPw').value = '';
+  if (!$('loginDlg').open) $('loginDlg').showModal();
+  if (ROSTER) return;
+  $('lgCls').innerHTML = '<option>Loading… 載入中</option>'; $('lgStu').innerHTML = '';
+  try {
+    ROSTER = (await api('roster')).classes;
+    $('lgCls').innerHTML = Object.keys(ROSTER).map(c => `<option>${esc(c)}</option>`).join('');
+    fillStudents();
+  } catch(e){ $('lgCls').innerHTML = ''; lgMsg(e.message); }
+}
+$('lgCls').onchange = fillStudents;
+$('lgCancel').onclick = () => $('loginDlg').close();
+$('lgPw').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const cls = $('lgCls').value, no = $('lgStu').value, pw = $('lgPw').value;
+  if (!cls || !no) return lgMsg('Choose your class and name. / 請選擇班別及姓名。');
+  if (!/^\d{8}$/.test(pw)) return lgMsg('Password = 8 digits, e.g. 20110315. / 密碼為 8 位數字。');
+  $('lgGo').disabled = true; lgMsg('Logging in… 登入中', 'warn');
+  try {
+    const r = await api('login', {cls, no:+no, pw});
+    setUser({token:r.token, sid:r.sid, cls:r.cls, no:r.no, name:r.name, exp:r.exp});
+    mergeSaved(r.saved);
+    $('loginDlg').close();
+    selectEx(cur);
+  } catch(err){ lgMsg(err.message); }
+  finally { $('lgGo').disabled = false; }
+};
+$('bLogin').onclick = () => {
+  if (!USER) return openLogin();
+  if (EX[cur].kind === 'cw' && SAVED[EX[cur].id] && SAVED[EX[cur].id].blocks !== wsJSON() && !confirm('You have unsaved changes. Log out anyway? / 有未儲存的修改，仍要登出？')) return;
+  setUser(null); selectEx(cur);
+};
+/* Run every test, then upload blocks + C++ + score. 先跑全部測試，再上傳積木、程式碼及分數。 */
+$('bSave').onclick = async () => {
+  if (EX[cur].kind !== 'cw') return;
+  if (!USER) return openLogin();
+  const task = EX[cur].id, blocks = wsJSON(), code = codeLines.join('\n') + '\n';
+  let passed = 0;
+  try { const prog = compile(); EX[cur].tests.forEach(([inp, exp]) => { const r = execute(prog, inp, false); if (!r.err && judge(r.out, exp)[0] === 'pass') passed++; }); } catch(e){ passed = 0; }
+  const btn = $('bSave'); btn.disabled = true; $('saveStat').textContent = 'Saving… 儲存中'; $('saveStat').className = 'hint';
+  try {
+    const r = await api('save', {token:USER.token, task, blocks, code, passed, total:EX[cur].tests.length});
+    SAVED[task] = {blocks, passed, total:EX[cur].tests.length, time:r.time};
+    store.set(keyOf(cur) + '_t', String(new Date(r.time).getTime()));
+    saveStatus();
+  } catch(e){ $('saveStat').textContent = '✗ ' + e.message; $('saveStat').className = 'hint dirty'; }
+  finally { btn.disabled = false; }
+};
+setUser(USER);
+if (USER) api('load', {token:USER.token}).then(r => { mergeSaved(r.saved); selectEx(cur); }).catch(() => {});
+
 /* ================= Toolbar ================= */
-$('exTabs').innerHTML = EX.map(e => `<button>${e.id} ${e.title} <small>${e.zh}</small></button>`).join('');
-$('exTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectEx([...$('exTabs').children].indexOf(b)); });
+$('exTabs').innerHTML = EX.map((e, i) => e.kind === 'cw' ? '' : `<button data-i="${i}">${e.id} ${e.title} <small>${e.zh}</small></button>`).join('');
+$('exTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectEx(+b.dataset.i); });
+$('cwSel').innerHTML = '<option value="">ClassWork 課堂練習 ▾</option>' + EX.map((e, i) => e.kind === 'cw' ? `<option value="${i}">${e.id.slice(3)} · ${e.title} ${e.zh}</option>` : '').join('');
+$('cwSel').onchange = e => { if (e.target.value !== '') selectEx(+e.target.value); else selectEx(cur); };
 $('bStarter').onclick = () => { if (confirmReplace()) loadBody(starter()); };
 $('bClear').onclick = () => { if (confirmReplace()) loadBody([]); };
 $('ansSel').onchange = e => { const k = e.target.value; e.target.value = ''; if (k !== '' && confirmReplace()) loadBody(EX[cur].answers[+k][1]()); };
