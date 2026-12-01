@@ -416,8 +416,8 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
     <h3>Student Login 學生登入</h3>
     <label class="small">Class 班別<select id="lgCls" class="btn"></select></label>
     <label class="small">Student 學生<select id="lgStu" class="btn"></select></label>
-    <label class="small">Password 密碼 · birthdate 出生日期 YYYYMMDD
-      <input id="lgPw" type="password" inputmode="numeric" maxlength="8" placeholder="e.g. 20110315" autocomplete="off"></label>
+    <label class="small">Password 密碼 · Student ID 學生編號（no dash 不用輸入 -）
+      <input id="lgPw" type="password" maxlength="10" placeholder="e.g. 1234567-8 → 12345678" autocomplete="off" autocapitalize="characters"></label>
     <div id="lgMsg"></div>
     <div class="row"><span class="sp"></span><button type="button" class="btn" id="lgCancel">Cancel 取消</button><button type="submit" class="btn pri" id="lgGo">Login 登入</button></div>
   </form>
@@ -1649,12 +1649,12 @@ async function openLogin(){
 }
 $('lgCls').onchange = fillStudents;
 $('lgCancel').onclick = () => $('loginDlg').close();
-$('lgPw').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
+$('lgPw').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^0-9X]/g, '').slice(0, 8); };
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
   const cls = $('lgCls').value, no = $('lgStu').value, pw = $('lgPw').value;
   if (!cls || !no) return lgMsg('Choose your class and name. / 請選擇班別及姓名。');
-  if (!/^\d{8}$/.test(pw)) return lgMsg('Password = 8 digits, e.g. 20110315. / 密碼為 8 位數字。');
+  if (!/^\d{7}[\dX]$/.test(pw)) return lgMsg('Password = Student ID without "-", 8 characters (last may be X). / 密碼為學生編號，去掉「-」共 8 個字元（最後一個可以是 X）。');
   $('lgGo').disabled = true; lgMsg('Logging in… 登入中', 'warn');
   try {
     const r = await api('login', {cls, no:+no, pw});
