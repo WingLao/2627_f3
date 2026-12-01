@@ -329,7 +329,9 @@ header #cwSel{flex:0 0 auto;max-width:230px;background:rgba(255,255,255,.1);bord
 header #cwSel option{color:var(--ink);background:var(--panel)}
 header #cwSel.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 header #bLogin.in{background:rgba(255,255,255,.18);font-weight:600}
-#bSave[hidden],#bPrep[hidden]{display:none}
+#bSave[hidden],#bPrep[hidden],#bView[hidden]{display:none}
+html.preview header{box-shadow:inset 0 -3px 0 var(--warn)}
+html.preview #bView{background:var(--warn);border-color:var(--warn);color:#1f2328;font-weight:600}
 #saveStat.dirty{color:var(--warn);font-weight:600}
 #saveStat.okk{color:var(--ok)}
 #loginDlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:18px 20px;width:min(360px,calc(100vw - 32px))}
@@ -367,6 +369,7 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
   <div class="tabs-ex" id="exTabs"></div>
   <select class="btn" id="cwSel" title="ClassWork 課堂練習"></select>
   <span class="sp"></span>
+  <button class="btn tog" id="bView" hidden title="Preview what students see / 預覽學生看到的畫面">👁 Student view 學生畫面</button>
   <button class="btn" id="bPrep" hidden title="Lesson prep: saved status of every task / 備課：所有題目的儲存狀態">📋 Prep 備課</button>
   <button class="btn" id="bLogin" title="Student login 學生登入">🔑 Login 登入</button>
   <button class="btn tog" id="bProb" title="Show / hide the problem / 顯示或隱藏題目">📄 Problem 題目</button>
@@ -1102,7 +1105,10 @@ let cur = 0, lineMap = {}, codeLines = [], traceData = null, tPos = 0, playTimer
 const store = {get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }};
 /* ClassWork blocks are kept per student on shared lab PCs. 課堂練習按學生分開儲存。 */
 /* Teacher account can save every task (Examples too) for lesson prep. 老師帳戶可儲存所有題目（包括例題）作備課。 */
-const TEACH = () => !!(USER && USER.cls === 'Teacher');
+/* Student view: teacher previews exactly what students see. 學生畫面：老師預覽學生看到的畫面。 */
+const REAL_TEACH = () => !!(USER && USER.cls === 'Teacher');
+let PREVIEW = (() => { try { return sessionStorage.getItem('vecBlockly_preview') === '1'; } catch(e){ return false; } })();
+const TEACH = () => REAL_TEACH() && !PREVIEW;
 const taskId = i => EX[i].kind === 'cw' ? EX[i].id : 'EX ' + EX[i].id;
 const canSave = i => EX[i].kind === 'cw' || TEACH();
 const keyOf = i => canSave(i) && USER ? `vecBlockly_${USER.sid}_${taskId(i)}` : 'vecBlockly_' + EX[i].id;
@@ -1639,8 +1645,8 @@ function setUser(u){
   b.textContent = u ? `👤 ${u.cls} ${String(u.no).padStart(2, '0')} ${u.name} · Logout 登出` : '🔑 Login 登入';
   b.classList.toggle('in', !!u);
   document.documentElement.classList.toggle('locked', !u);
-  document.documentElement.classList.toggle('teacher', !!(u && u.cls === 'Teacher'));
-  $('bPrep').hidden = !(u && u.cls === 'Teacher');
+  if (!u) PREVIEW = false;
+  applyRole();
   if (!u) SAVED = {};
 }
 /* Server copy wins only when it is newer than this browser's copy. 伺服器版本較新時才覆蓋本機。 */
@@ -1709,6 +1715,21 @@ $('bSave').onclick = async () => {
   finally { btn.disabled = false; }
 };
 /* ================= Teacher lesson prep 老師備課 ================= */
+function applyRole(){
+  const t = REAL_TEACH();
+  document.documentElement.classList.toggle('teacher', TEACH());
+  document.documentElement.classList.toggle('preview', t && PREVIEW);
+  $('bPrep').hidden = !TEACH();
+  $('bView').hidden = !t;
+  $('bView').classList.toggle('on', PREVIEW);
+  $('bView').textContent = PREVIEW ? '👁 Student view 學生畫面 · Exit 退出' : '👁 Student view 學生畫面';
+  try { sessionStorage.setItem('vecBlockly_preview', t && PREVIEW ? '1' : '0'); } catch(e){}
+}
+$('bView').onclick = () => {
+  if (!REAL_TEACH()) return;
+  if (canSave(cur) && SAVED[taskId(cur)] && SAVED[taskId(cur)].blocks !== wsJSON() && !confirm('You have unsaved changes on this task. Switch view anyway? / 本題有未儲存的修改，仍要切換？')) return;
+  PREVIEW = !PREVIEW; applyRole(); selectEx(cur);
+};
 const CHECK = {};               // task id → {passed, total}
 function prepRows(){
   const tr = (i, k) => {
