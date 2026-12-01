@@ -217,7 +217,7 @@ header h1{white-space:nowrap}
 .tabs-ex button{white-space:nowrap;flex:0 0 auto}
 header>.btn{flex:0 0 auto;white-space:nowrap}
 @media (max-width:1500px){ header h1 small,.tabs-ex button small{display:none} }
-#wb{position:fixed;top:var(--hh);right:0;bottom:0;width:min(60vw,980px);min-width:360px;background:var(--panel);border-left:2px solid var(--accent);box-shadow:-8px 0 24px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:50}
+#wb{position:fixed;top:var(--hh);right:0;bottom:0;width:min(60vw,980px);min-width:360px;background:var(--panel);border-left:2px solid var(--accent);box-shadow:-8px 0 24px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:80}
 #wb[hidden]{display:none}
 #wb.full{width:100vw;top:0}
 #wb iframe{flex:1;border:0;width:100%;background:#fff}
@@ -1540,7 +1540,9 @@ const WB_FILE = 'Whiteboard_202611231531.html';
 let wbReady = false, wbReq = 0, wbEx = 0, wbTimer = null;
 const wbPending = {};
 const wbFrame = () => document.querySelector('#wb iframe');
-const wbKey = i => 'vecBlockly_wb_' + EX[i].id;
+/* Whiteboard notes are kept per login, so a teacher's notes never show for a student on a shared PC. 白板筆記按帳戶分開。 */
+let wbOwner = '';
+const wbKey = (i, who) => who ? `vecBlockly_wb_${who}_${EX[i].id}` : 'vecBlockly_wb_' + EX[i].id;
 function wbPost(m){ const fr = wbFrame(); if (fr) fr.contentWindow.postMessage(m, '*'); }
 function wbStat(t){ $('wbStatus').textContent = t; }
 function wbGet(){
@@ -1552,12 +1554,12 @@ function wbGet(){
 async function wbSave(){
   if (!wbReady) return;
   clearTimeout(wbTimer);
-  const i = wbEx, b = await wbGet();
-  if (b) { store.set(wbKey(i), JSON.stringify(b)); wbPost({type:'oj:saved'}); wbStat('✓ Saved 已儲存'); }
+  const i = wbEx, who = wbOwner, b = await wbGet();
+  if (b) { store.set(wbKey(i, who), JSON.stringify(b)); wbPost({type:'oj:saved'}); wbStat('✓ Saved 已儲存'); }
 }
 function wbLoad(){
-  wbEx = cur; let b = null;
-  try { b = JSON.parse(store.get(wbKey(cur)) || 'null'); } catch(e){ b = null; }
+  wbEx = cur; wbOwner = USER ? USER.sid : ''; let b = null;
+  try { b = JSON.parse(store.get(wbKey(cur, wbOwner)) || 'null'); } catch(e){ b = null; }
   wbPost({type:'oj:load', board:b});
   $('wbTitle').textContent = `${EX[cur].kind === 'cw' ? 'ClassWork ' + EX[cur].id.slice(3) : 'Example ' + EX[cur].id} · ${EX[cur].title}`; wbStat('');
 }
@@ -1647,6 +1649,7 @@ function setUser(u){
   document.documentElement.classList.toggle('locked', !u);
   if (!u) PREVIEW = false;
   applyRole();
+  if (typeof wbReady !== 'undefined' && wbReady && wbOwner !== (u ? u.sid : '')) wbSave().then(wbLoad);
   if (!u) SAVED = {};
 }
 /* Server copy wins only when it is newer than this browser's copy. 伺服器版本較新時才覆蓋本機。 */
