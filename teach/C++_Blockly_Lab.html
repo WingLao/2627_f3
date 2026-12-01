@@ -421,7 +421,7 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
     <label class="small">Class 班別<select id="lgCls" class="btn"></select></label>
     <label class="small">Student 學生<select id="lgStu" class="btn"></select></label>
     <label class="small">Password 密碼 · Student ID 學生編號（no dash 不用輸入 -）
-      <input id="lgPw" type="password" maxlength="10" placeholder="e.g. 1234567-8 → 12345678" autocomplete="off" autocapitalize="characters"></label>
+      <input id="lgPw" type="password" maxlength="40"placeholder="e.g. 1234567-8 → 12345678" autocomplete="off" autocapitalize="characters"></label>
     <div id="lgMsg"></div>
     <div class="row"><span class="sp"></span><button type="button" class="btn" id="lgCancel">Cancel 取消</button><button type="submit" class="btn pri" id="lgGo">Login 登入</button></div>
   </form>
@@ -1666,15 +1666,16 @@ async function openLogin(){
     fillStudents();
   } catch(e){ $('lgCls').innerHTML = ''; lgMsg(e.message); }
 }
-$('lgCls').onchange = fillStudents;
+$('lgCls').onchange = () => { fillStudents(); $('lgPw').value = ''; $('lgPw').autocapitalize = isTeacher() ? 'off' : 'characters'; };
 $('lgCancel').onclick = () => { if (USER) $('loginDlg').close(); };
 $('loginDlg').addEventListener('cancel', e => { if (!USER) e.preventDefault(); });   // Esc cannot skip login 不能用 Esc 跳過登入
-$('lgPw').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^0-9X]/g, '').slice(0, 8); };
+const isTeacher = () => $('lgCls').value === 'Teacher';
+$('lgPw').oninput = e => { if (!isTeacher()) e.target.value = e.target.value.toUpperCase().replace(/[^0-9X]/g, '').slice(0, 8); };
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
   const cls = $('lgCls').value, no = $('lgStu').value, pw = $('lgPw').value;
   if (!cls || !no) return lgMsg('Choose your class and name. / 請選擇班別及姓名。');
-  if (!/^\d{7}[\dX]$/.test(pw)) return lgMsg('Password = Student ID without "-", 8 characters (last may be X). / 密碼為學生編號，去掉「-」共 8 個字元（最後一個可以是 X）。');
+  if (isTeacher() ? pw.length < 6 : !/^\d{7}[\dX]$/.test(pw)) return lgMsg(isTeacher() ? 'Password too short. / 密碼太短。' :'Password = Student ID without "-", 8 characters (last may be X). / 密碼為學生編號，去掉「-」共 8 個字元（最後一個可以是 X）。');
   $('lgGo').disabled = true; lgMsg('Logging in… 登入中', 'warn');
   try {
     const r = await api('login', {cls, no:+no, pw});
