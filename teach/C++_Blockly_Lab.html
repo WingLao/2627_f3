@@ -329,7 +329,7 @@ header #cwSel{flex:0 0 auto;max-width:230px;background:rgba(255,255,255,.1);bord
 header #cwSel option{color:var(--ink);background:var(--panel)}
 header #cwSel.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 header #bLogin.in{background:rgba(255,255,255,.18);font-weight:600}
-#bSave[hidden],#ansSel[hidden]{display:none}
+#bSave[hidden],#bPrep[hidden]{display:none}
 #saveStat.dirty{color:var(--warn);font-weight:600}
 #saveStat.okk{color:var(--ok)}
 #loginDlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:18px 20px;width:min(360px,calc(100vw - 32px))}
@@ -344,6 +344,18 @@ html.locked main.app,html.locked #wb,html.locked header .tabs-ex,html.locked #cw
 html.locked #lgCancel{display:none}
 html.locked #loginDlg::backdrop{background:var(--bg)}
 html.proj table.res,html.proj table.res td pre{font-size:13px}
+/* Teacher prep 老師備課 */
+.tnote{margin-top:12px;padding:8px 10px;border:1px dashed var(--accent);border-radius:8px;font-size:11px;line-height:1.5}
+#prepDlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0 14px 10px;width:min(820px,calc(100vw - 32px));max-height:86vh}
+#prepDlg::backdrop{background:rgba(0,0,0,.45)}
+#prepDlg .card-head{position:sticky;top:0;background:var(--panel);flex-wrap:wrap;gap:6px}
+#prepDlg table{width:100%;border-collapse:collapse;font-size:12px}
+#prepDlg th,#prepDlg td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+#prepDlg tbody tr{cursor:pointer}
+#prepDlg tbody tr:hover{background:var(--panel2)}
+#prepDlg .pass{color:var(--ok);font-weight:600}
+#prepDlg .fail{color:var(--bad);font-weight:600}
+#prepDlg .dirty{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -355,6 +367,7 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
   <div class="tabs-ex" id="exTabs"></div>
   <select class="btn" id="cwSel" title="ClassWork 課堂練習"></select>
   <span class="sp"></span>
+  <button class="btn" id="bPrep" hidden title="Lesson prep: saved status of every task / 備課：所有題目的儲存狀態">📋 Prep 備課</button>
   <button class="btn" id="bLogin" title="Student login 學生登入">🔑 Login 登入</button>
   <button class="btn tog" id="bProb" title="Show / hide the problem / 顯示或隱藏題目">📄 Problem 題目</button>
   <button class="btn tog" id="bWb" title="Notes and drawings for this example / 本題的白板筆記">📝 Whiteboard 白板筆記</button>
@@ -365,7 +378,6 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
   <section id="blocks">
     <div class="toolbar">
       <button class="btn" id="bStarter" title="Load starter blocks / 載入起始積木">Starter 起始</button>
-      <select class="btn" id="ansSel"></select>
       <button class="btn" id="bClear" title="Keep only int main() / 只保留主程式">Clear 清空</button>
       <button class="btn" id="bUndo" title="Undo / 復原">↶</button>
       <button class="btn" id="bRedo" title="Redo / 重做">↷</button>
@@ -426,6 +438,14 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
     <div class="row"><span class="sp"></span><button type="button" class="btn" id="lgCancel">Cancel 取消</button><button type="submit" class="btn pri" id="lgGo">Login 登入</button></div>
   </form>
 </dialog>
+<dialog id="prepDlg" aria-label="Lesson prep 備課">
+  <div class="card-head">📋 Lesson Prep 備課 <span class="hint" id="prepMsg"></span><span class="sp"></span>
+    <button class="btn" id="prepCheck" title="Run all tests on every task's blocks / 用每題目前的積木跑全部測試">✓ Check all 全部驗證</button>
+    <button class="btn" id="prepExport" title="Download C++ of every task as one file / 下載所有題目的 C++">⬇ Export C++ 匯出</button>
+    <button class="btn" id="prepClose">✕</button></div>
+  <div id="prepBody"></div>
+  <p class="hint">Cloud = last 💾 Save on the teacher account. Check = tests run on the blocks in this browser now. Click a row to open it. / 「雲端」是老師帳戶最後一次儲存；「驗證」是用本機目前的積木跑測試。按一行即可打開該題。</p>
+</dialog>
 <aside id="wb" hidden aria-label="Whiteboard 白板筆記">
   <div class="card-head">📝 Whiteboard 白板筆記 <span class="legend" id="wbTitle"></span><span class="hint" id="wbStatus"></span><span class="sp"></span>
     <button class="btn" id="wbFull" title="Full screen / 全螢幕">⤢</button><button class="btn" id="wbClose" title="Close / 收起">✕</button></div>
@@ -446,9 +466,8 @@ const EX = [
    hint:'Loop 1: <code>cin &gt;&gt; x</code> → <code>v.push_back(x)</code>. Loop 2: print a space before every value except the first.',
    mistakes:['Space after every value → extra space at line end. / 每個數之後都印空格 → 行末多了空格。',
              'Using <code>v[i]</code> on an empty vector before <code>push_back</code> → out of range. / 空 vector 直接寫 v[i] → 越界。'],
-   tries:['Load <b>Answer · Shorthand</b> and compare the blocks with Long form. / 比較完整寫法與簡寫的積木。',
-          'Remove the <code>if (i &gt; 0)</code> block, then Test all — what changes? / 拿走 if 積木再測試，結果有何不同？'],
-   answers:[['Answer · Long form 完整寫法', ()=>ans40long()],['Answer · Shorthand 簡寫', ()=>ans40short()]] },
+   tries:['Can you store the values without <code>push_back</code>? Try <code>vector&lt;int&gt; v(n)</code>. / 試試不用 push_back，改用 v(n) 先開好空間。',
+          'Remove the <code>if (i &gt; 0)</code> block, then Test all — what changes? / 拿走 if 積木再測試，結果有何不同？'] },
  { id:'4-1', title:'Vector Sum', zh:'vector 總和', lvl:'Level 1 ★★',
    en:'Read N integers into a vector and print their sum.',
    zhs:'讀入 vector 並計算總和。',
@@ -462,8 +481,7 @@ const EX = [
              '<code>sum = x</code> instead of <code>sum += x</code> → only the last value. / 只得到最後一個數。'],
    tries:['Change <code>int sum = 0</code> to <code>int sum</code> (use the <code>int n, x</code> block) and Trace. / 改成未初始化再追蹤。',
           'Also print <code>v.size()</code> on a new line. / 另起一行輸出 v.size()。',
-          'Load <b>Answer · for (int val : v)</b>: store first, then add with a range-for loop. / 先存入，再用範圍 for 計總和。'],
-   answers:[['Answer 參考答案', ()=>ans41()],['Answer · for (int val : v) 範圍 for', ()=>ans41range()]] },
+          'Store first, then add up with a second loop <code>for (int val : v)</code>. / 先存入，再用範圍 for 另外計總和。'] },
  { id:'4-2', title:'Positive Values in Reverse', zh:'正數倒序', lvl:'Level 2 ★★★',
    en:'Read N integers. Store only the positive values in a vector, then print them in reverse input order.',
    zhs:'只把正數加入 vector，再按輸入的相反次序輸出。',
@@ -476,8 +494,7 @@ const EX = [
    mistakes:['Starting at <code>int(v.size())</code> instead of <code>int(v.size()) - 1</code> → out of range. / 起點少了 −1 → 越界。',
              'Forgetting the EMPTY case. / 忘記處理沒有正數的情況。'],
    tries:['Change the start to <code>int(v.size())</code> and Run — read the error. / 改起點再執行，看錯誤訊息。',
-          'Store only even values instead (<code>x % 2 == 0</code>). / 改為只存偶數。'],
-   answers:[['Answer 參考答案', ()=>ans42()]] },
+          'Store only even values instead (<code>x % 2 == 0</code>). / 改為只存偶數。'] },
  { id:'4-3', title:'Dice Frequency', zh:'骰子次數', lvl:'Level 3 ★★★★',
    en:'Read N dice results (1–6). Count how many times each face appears.',
    zhs:'讀入 N 次擲骰結果，統計 1 至 6 各出現多少次。',
@@ -490,8 +507,7 @@ const EX = [
    mistakes:['<code>freq(6, 0)</code> then <code>freq[6]</code> → out of range (valid 0–5). / 只開 6 格 → freq[6] 越界。',
              '<code>freq[i]++</code> instead of <code>freq[x]++</code>. / 用了次數 i 而不是點數 x。'],
    tries:['Change 7 to 6 in <code>freq(7, 0)</code> and Run with the sample. / 改成 6 格再執行。',
-          'Print only faces that appear at least once. / 只輸出出現過的點數。'],
-   answers:[['Answer 參考答案', ()=>ans43()]] },
+          'Print only faces that appear at least once. / 只輸出出現過的點數。'] },
  { id:'4-4', title:'Sort and Summarise', zh:'排序與統計', lvl:'Level 4 ★★★★★',
    en:'Read N integers into a vector. Print the maximum, minimum, average, then all values in ascending order.',
    zhs:'輸出最大值、最小值、兩位小數平均值及遞增排序結果。',
@@ -504,22 +520,21 @@ const EX = [
    mistakes:['<code>sum / v.size()</code> without <code>double( )</code> → integer division (4 instead of 4.40). / 整數除法。',
              'Reading <code>v[v.size() - 1]</code> before sort → last input, not max. / 排序前讀尾 → 不是最大值。'],
    tries:['Remove the <code>double( )</code> block and Test all. / 拿走 double( ) 再測試。',
-          'Move the <code>sort</code> block below the max/min output. / 把 sort 移到輸出之後。'],
-   answers:[['Answer 參考答案', ()=>ans44()]] }
+          'Move the <code>sort</code> block below the max/min output. / 把 sort 移到輸出之後。'] }
 ];
-/* ================= ClassWork (no answers 不提供答案) ================= */
+/* ================= ClassWork ================= */
 EX.push(
- {"id": "CW 4-0A", "kind": "cw", "title": "Print with Index", "zh": "索引及數值", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Print each value with its index, one per line.", "zhs": "把 N 個整數存入 vector，每行輸出一個索引及數值。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "N lines. Line k (starting from 0): <code>v[k] = value</code>. / 共 N 行，格式為 <code>v[索引] = 數值</code>。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["3\n-4 0 12", "v[0] = -4\nv[1] = 0\nv[2] = 12"], ["1\n7", "v[0] = 7"], ["5\n10 20 30 40 50", "v[0] = 10\nv[1] = 20\nv[2] = 30\nv[3] = 40\nv[4] = 50"], ["4\n-10 5 0 100", "v[0] = -10\nv[1] = 5\nv[2] = 0\nv[3] = 100"]], "hint": "Index i starts at 0. Print the text <code>\"v[\"</code>, then i, then <code>\"] = \"</code>, then <code>v[i]</code>, then a new line. / 索引由 0 開始，每行最後換行。", "answers": []},
- {"id": "CW 4-0B", "kind": "cw", "title": "Size, First and Last", "zh": "長度、首尾", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Print its size, its first value and its last value.", "zhs": "把 N 個整數存入 vector，輸出長度、第一個數及最後一個數。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Line 1: size. Line 2: first value. Line 3: last value. / 三行依次輸出長度、第一個數、最後一個數。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n7 2 9 5", "4\n7\n5"], ["1\n-8", "1\n-8\n-8"], ["6\n3 1 4 1 5 9", "6\n3\n9"], ["2\n0 -100", "2\n0\n-100"]], "hint": "The last index is size − 1, not size. / 最後一格的索引是 size − 1，不是 size。", "answers": []},
- {"id": "CW 4-0C", "kind": "cw", "title": "Double Every Value", "zh": "每個數乘 2", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Multiply every element in the vector by 2, then print the vector.", "zhs": "把 N 個整數存入 vector，將每個元素乘 2（修改 vector 本身），再印出。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print the doubled values on one line, separated by single spaces. / 一行輸出乘 2 後的數值，以單一空格分隔。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n7 2 9 5", "14 4 18 10"], ["1\n0", "0"], ["5\n-3 4 -50 1 100", "-6 8 -100 2 200"], ["3\n6 6 6", "12 12 12"]], "hint": "Three steps: store → change every <code>v[i]</code> → print as in Example 4-0. / 分三步：存入、修改、印出。", "answers": []},
- {"id": "CW 4-1", "kind": "cw", "title": "Vector Sum of Squares", "zh": "平方總和", "lvl": "Level 1 ★★", "from": "Example 4-1", "en": "Read N integers into a vector and print the sum of their squares.", "zhs": "把 N 個整數存入 vector，輸出各數平方的總和。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print one integer: the sum of squares. / 輸出平方總和。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n2 -3 0 5", "38"], ["1\n0", "0"], ["3\n10 -10 1", "201"], ["5\n1 2 3 4 5", "55"]], "hint": "Keep <code>push_back(x)</code>; add <code>x * x</code> to the total each time. / 保留儲存動作；每次把 x * x 加入總和。", "answers": []},
- {"id": "CW 4-2", "kind": "cw", "title": "Vector Average", "zh": "平均分", "lvl": "Level 1 ★★", "from": "Example 4-1", "en": "Read N scores into a vector and print their average.", "zhs": "把 N 個分數存入 vector，輸出平均分。", "inF": "Line 1: N. Line 2: N integer scores. / 第一行 N；第二行 N 個整數分數。", "outF": "Print the average to exactly 2 decimal places. / 輸出平均分，固定兩位小數。", "cons": "1 ≤ N ≤ 100; 0 ≤ score ≤ 100", "tests": [["4\n61 62 63 64", "62.50"], ["1\n100", "100.00"], ["3\n0 0 1", "0.33"], ["3\n70 80 85", "78.33"], ["6\n55 60 72 88 91 49", "69.17"]], "hint": "int ÷ int drops the decimal part — convert to <code>double( )</code> first, and print with 2 decimal places. / 整數相除會捨去小數。", "answers": []},
- {"id": "CW 4-3", "kind": "cw", "title": "Reverse Vector", "zh": "倒序輸出", "lvl": "Level 2 ★★★", "from": "Example 4-2", "en": "Read N integers and print them in reverse order.", "zhs": "倒序輸出 vector。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print values from last to first, separated by single spaces. / 由最後至最前輸出，以單一空格分隔。", "cons": "1 ≤ N ≤ 100", "tests": [["5\n1 2 3 4 5", "5 4 3 2 1"], ["1\n42", "42"], ["4\n-1 0 7 -9", "-9 7 0 -1"], ["6\n5 5 3 3 1 1", "1 1 3 3 5 5"]], "hint": "Use indexes; do not use <code>reverse()</code>. / 用索引，不可用 reverse()。", "answers": []},
- {"id": "CW 4-4", "kind": "cw", "title": "Even and Odd Vectors", "zh": "奇偶分組", "lvl": "Level 2 ★★★", "from": "Example 4-2", "en": "Read N integers. Put evens in one vector and odds in another.", "zhs": "分開儲存偶數及奇數。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Line 1: even values. Line 2: odd values. Keep input order; separate by single spaces. Print EMPTY for an empty group. / 第一行偶數；第二行奇數；空組輸出 EMPTY。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["5\n3 8 1 6 5", "8 6\n3 1 5"], ["3\n2 4 0", "2 4 0\nEMPTY"], ["4\n1 3 5 7", "EMPTY\n1 3 5 7"], ["6\n13 12 7 10 21 0", "12 10 0\n13 7 21"], ["1\n9", "EMPTY\n9"]], "hint": "Test each value with <code>% 2</code>. / 用 % 2 判斷。", "answers": []},
- {"id": "CW 4-5", "kind": "cw", "title": "Frequency Count", "zh": "數字次數", "lvl": "Level 3 ★★★★", "from": "Example 4-3", "en": "Read N digits (0–9) and print the frequency of each digit from 0 to 9.", "zhs": "統計 0 至 9 每個數字出現次數。", "inF": "Line 1: N. Line 2: N digits. / 第一行 N；第二行 N 個數字。", "outF": "Print ten counts in one line, separated by single spaces. / 一行輸出十個數量，以單一空格分隔。", "cons": "1 ≤ N ≤ 1000; 0 ≤ digit ≤ 9", "tests": [["5\n1 2 1 0 2", "1 2 2 0 0 0 0 0 0 0"], ["1\n9", "0 0 0 0 0 0 0 0 0 1"], ["10\n0 1 2 3 4 5 6 7 8 9", "1 1 1 1 1 1 1 1 1 1"], ["8\n7 7 7 3 3 0 9 7", "1 0 0 2 0 0 0 4 0 1"]], "hint": "Use a vector of size 10. / 使用長度 10 的 vector。", "answers": []},
- {"id": "CW 4-6", "kind": "cw", "title": "Most Frequent Digit", "zh": "最多次的數字", "lvl": "Level 3 ★★★★", "from": "Example 4-3", "en": "Read N digits (0–9). Print the digit that occurs most often and its count. If counts tie, choose the smallest digit.", "zhs": "找出出現最多次的數字及次數；並列時選數值最小的數字。", "inF": "Line 1: N. Line 2: N digits. / 第一行 N；第二行 N 個數字。", "outF": "Print the chosen digit and its count on one line, separated by a single space. / 同一行輸出數字及次數，以單一空格分隔。", "cons": "1 ≤ N ≤ 1000; 0 ≤ digit ≤ 9", "tests": [["7\n3 1 3 2 1 2 9", "1 2"], ["1\n5", "5 1"], ["6\n9 9 8 8 0 4", "8 2"], ["5\n4 4 4 2 4", "4 4"], ["10\n0 1 2 3 4 5 6 7 8 9", "0 1"]], "hint": "Count first. Scan digits 0 to 9; update the best only when a count is strictly larger. / 由小至大檢查，只有次數更大才更新。", "answers": []},
- {"id": "CW 4-7", "kind": "cw", "title": "Vector Statistics", "zh": "輸入至 -1 的統計", "lvl": "Level 4 ★★★★★", "from": "Example 4-4", "en": "Read integers until -1. Print the maximum, minimum, average to 2 decimals, and sorted values.", "zhs": "輸入至 -1，輸出最大、最小、平均（兩位小數）及排序結果。", "inF": "One line of integers ending with -1. / 一行整數，以 -1 結束。", "outF": "Line 1: max. Line 2: min. Line 3: average (2 d.p.). Line 4: sorted values. / 依序輸出最大、最小、平均、排序。", "cons": "1 to 100 values before -1; values are 0–1000", "tests": [["4 9 1 6 -1", "9\n1\n5.00\n1 4 6 9"], ["5 -1", "5\n5\n5.00\n5"], ["0 0 0 -1", "0\n0\n0.00\n0 0 0"], ["10 3 7 3 100 -1", "100\n3\n24.60\n3 3 7 10 100"], ["8 1 -1", "8\n1\n4.50\n1 8"]], "hint": "Use the <code>while (cin &gt;&gt; x &amp;&amp; x != -1)</code> block in Loops. Do not store or count the -1. / 遇到 -1 就停止；-1 不加入 vector。", "answers": []},
- {"id": "CW 4-8", "kind": "cw", "title": "Second Largest", "zh": "第二大", "lvl": "Level 4 ★★★★★", "from": "Example 4-4", "en": "Given N distinct integers, print the second largest value.", "zhs": "找第二大數值。", "inF": "Line 1: N. Line 2: N distinct integers. / 第一行 N；第二行 N 個相異整數。", "outF": "Print the second largest value. / 輸出第二大值。", "cons": "2 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["5\n8 2 11 5 7", "8"], ["2\n3 -5", "-5"], ["4\n-1 -7 -3 -2", "-2"], ["6\n100 -100 50 99 0 1000", "100"]], "hint": "After sorting, where is the largest value? Where is the one just before it? / 排序後最大值在哪一格？它前面一格呢？", "answers": []}
+ {"id": "CW 4-0A", "kind": "cw", "title": "Print with Index", "zh": "索引及數值", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Print each value with its index, one per line.", "zhs": "把 N 個整數存入 vector，每行輸出一個索引及數值。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "N lines. Line k (starting from 0): <code>v[k] = value</code>. / 共 N 行，格式為 <code>v[索引] = 數值</code>。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["3\n-4 0 12", "v[0] = -4\nv[1] = 0\nv[2] = 12"], ["1\n7", "v[0] = 7"], ["5\n10 20 30 40 50", "v[0] = 10\nv[1] = 20\nv[2] = 30\nv[3] = 40\nv[4] = 50"], ["4\n-10 5 0 100", "v[0] = -10\nv[1] = 5\nv[2] = 0\nv[3] = 100"]], "hint": "Index i starts at 0. Print the text <code>\"v[\"</code>, then i, then <code>\"] = \"</code>, then <code>v[i]</code>, then a new line. / 索引由 0 開始，每行最後換行。"},
+ {"id": "CW 4-0B", "kind": "cw", "title": "Size, First and Last", "zh": "長度、首尾", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Print its size, its first value and its last value.", "zhs": "把 N 個整數存入 vector，輸出長度、第一個數及最後一個數。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Line 1: size. Line 2: first value. Line 3: last value. / 三行依次輸出長度、第一個數、最後一個數。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n7 2 9 5", "4\n7\n5"], ["1\n-8", "1\n-8\n-8"], ["6\n3 1 4 1 5 9", "6\n3\n9"], ["2\n0 -100", "2\n0\n-100"]], "hint": "The last index is size − 1, not size. / 最後一格的索引是 size − 1，不是 size。"},
+ {"id": "CW 4-0C", "kind": "cw", "title": "Double Every Value", "zh": "每個數乘 2", "lvl": "Level 0 ★", "from": "Example 4-0", "en": "Read N integers into a vector. Multiply every element in the vector by 2, then print the vector.", "zhs": "把 N 個整數存入 vector，將每個元素乘 2（修改 vector 本身），再印出。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print the doubled values on one line, separated by single spaces. / 一行輸出乘 2 後的數值，以單一空格分隔。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n7 2 9 5", "14 4 18 10"], ["1\n0", "0"], ["5\n-3 4 -50 1 100", "-6 8 -100 2 200"], ["3\n6 6 6", "12 12 12"]], "hint": "Three steps: store → change every <code>v[i]</code> → print as in Example 4-0. / 分三步：存入、修改、印出。"},
+ {"id": "CW 4-1", "kind": "cw", "title": "Vector Sum of Squares", "zh": "平方總和", "lvl": "Level 1 ★★", "from": "Example 4-1", "en": "Read N integers into a vector and print the sum of their squares.", "zhs": "把 N 個整數存入 vector，輸出各數平方的總和。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print one integer: the sum of squares. / 輸出平方總和。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["4\n2 -3 0 5", "38"], ["1\n0", "0"], ["3\n10 -10 1", "201"], ["5\n1 2 3 4 5", "55"]], "hint": "Keep <code>push_back(x)</code>; add <code>x * x</code> to the total each time. / 保留儲存動作；每次把 x * x 加入總和。"},
+ {"id": "CW 4-2", "kind": "cw", "title": "Vector Average", "zh": "平均分", "lvl": "Level 1 ★★", "from": "Example 4-1", "en": "Read N scores into a vector and print their average.", "zhs": "把 N 個分數存入 vector，輸出平均分。", "inF": "Line 1: N. Line 2: N integer scores. / 第一行 N；第二行 N 個整數分數。", "outF": "Print the average to exactly 2 decimal places. / 輸出平均分，固定兩位小數。", "cons": "1 ≤ N ≤ 100; 0 ≤ score ≤ 100", "tests": [["4\n61 62 63 64", "62.50"], ["1\n100", "100.00"], ["3\n0 0 1", "0.33"], ["3\n70 80 85", "78.33"], ["6\n55 60 72 88 91 49", "69.17"]], "hint": "int ÷ int drops the decimal part — convert to <code>double( )</code> first, and print with 2 decimal places. / 整數相除會捨去小數。"},
+ {"id": "CW 4-3", "kind": "cw", "title": "Reverse Vector", "zh": "倒序輸出", "lvl": "Level 2 ★★★", "from": "Example 4-2", "en": "Read N integers and print them in reverse order.", "zhs": "倒序輸出 vector。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print values from last to first, separated by single spaces. / 由最後至最前輸出，以單一空格分隔。", "cons": "1 ≤ N ≤ 100", "tests": [["5\n1 2 3 4 5", "5 4 3 2 1"], ["1\n42", "42"], ["4\n-1 0 7 -9", "-9 7 0 -1"], ["6\n5 5 3 3 1 1", "1 1 3 3 5 5"]], "hint": "Use indexes; do not use <code>reverse()</code>. / 用索引，不可用 reverse()。"},
+ {"id": "CW 4-4", "kind": "cw", "title": "Even and Odd Vectors", "zh": "奇偶分組", "lvl": "Level 2 ★★★", "from": "Example 4-2", "en": "Read N integers. Put evens in one vector and odds in another.", "zhs": "分開儲存偶數及奇數。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Line 1: even values. Line 2: odd values. Keep input order; separate by single spaces. Print EMPTY for an empty group. / 第一行偶數；第二行奇數；空組輸出 EMPTY。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["5\n3 8 1 6 5", "8 6\n3 1 5"], ["3\n2 4 0", "2 4 0\nEMPTY"], ["4\n1 3 5 7", "EMPTY\n1 3 5 7"], ["6\n13 12 7 10 21 0", "12 10 0\n13 7 21"], ["1\n9", "EMPTY\n9"]], "hint": "Test each value with <code>% 2</code>. / 用 % 2 判斷。"},
+ {"id": "CW 4-5", "kind": "cw", "title": "Frequency Count", "zh": "數字次數", "lvl": "Level 3 ★★★★", "from": "Example 4-3", "en": "Read N digits (0–9) and print the frequency of each digit from 0 to 9.", "zhs": "統計 0 至 9 每個數字出現次數。", "inF": "Line 1: N. Line 2: N digits. / 第一行 N；第二行 N 個數字。", "outF": "Print ten counts in one line, separated by single spaces. / 一行輸出十個數量，以單一空格分隔。", "cons": "1 ≤ N ≤ 1000; 0 ≤ digit ≤ 9", "tests": [["5\n1 2 1 0 2", "1 2 2 0 0 0 0 0 0 0"], ["1\n9", "0 0 0 0 0 0 0 0 0 1"], ["10\n0 1 2 3 4 5 6 7 8 9", "1 1 1 1 1 1 1 1 1 1"], ["8\n7 7 7 3 3 0 9 7", "1 0 0 2 0 0 0 4 0 1"]], "hint": "Use a vector of size 10. / 使用長度 10 的 vector。"},
+ {"id": "CW 4-6", "kind": "cw", "title": "Most Frequent Digit", "zh": "最多次的數字", "lvl": "Level 3 ★★★★", "from": "Example 4-3", "en": "Read N digits (0–9). Print the digit that occurs most often and its count. If counts tie, choose the smallest digit.", "zhs": "找出出現最多次的數字及次數；並列時選數值最小的數字。", "inF": "Line 1: N. Line 2: N digits. / 第一行 N；第二行 N 個數字。", "outF": "Print the chosen digit and its count on one line, separated by a single space. / 同一行輸出數字及次數，以單一空格分隔。", "cons": "1 ≤ N ≤ 1000; 0 ≤ digit ≤ 9", "tests": [["7\n3 1 3 2 1 2 9", "1 2"], ["1\n5", "5 1"], ["6\n9 9 8 8 0 4", "8 2"], ["5\n4 4 4 2 4", "4 4"], ["10\n0 1 2 3 4 5 6 7 8 9", "0 1"]], "hint": "Count first. Scan digits 0 to 9; update the best only when a count is strictly larger. / 由小至大檢查，只有次數更大才更新。"},
+ {"id": "CW 4-7", "kind": "cw", "title": "Vector Statistics", "zh": "輸入至 -1 的統計", "lvl": "Level 4 ★★★★★", "from": "Example 4-4", "en": "Read integers until -1. Print the maximum, minimum, average to 2 decimals, and sorted values.", "zhs": "輸入至 -1，輸出最大、最小、平均（兩位小數）及排序結果。", "inF": "One line of integers ending with -1. / 一行整數，以 -1 結束。", "outF": "Line 1: max. Line 2: min. Line 3: average (2 d.p.). Line 4: sorted values. / 依序輸出最大、最小、平均、排序。", "cons": "1 to 100 values before -1; values are 0–1000", "tests": [["4 9 1 6 -1", "9\n1\n5.00\n1 4 6 9"], ["5 -1", "5\n5\n5.00\n5"], ["0 0 0 -1", "0\n0\n0.00\n0 0 0"], ["10 3 7 3 100 -1", "100\n3\n24.60\n3 3 7 10 100"], ["8 1 -1", "8\n1\n4.50\n1 8"]], "hint": "Use the <code>while (cin &gt;&gt; x &amp;&amp; x != -1)</code> block in Loops. Do not store or count the -1. / 遇到 -1 就停止；-1 不加入 vector。"},
+ {"id": "CW 4-8", "kind": "cw", "title": "Second Largest", "zh": "第二大", "lvl": "Level 4 ★★★★★", "from": "Example 4-4", "en": "Given N distinct integers, print the second largest value.", "zhs": "找第二大數值。", "inF": "Line 1: N. Line 2: N distinct integers. / 第一行 N；第二行 N 個相異整數。", "outF": "Print the second largest value. / 輸出第二大值。", "cons": "2 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["5\n8 2 11 5 7", "8"], ["2\n3 -5", "-5"], ["4\n-1 -7 -3 -2", "-2"], ["6\n100 -100 50 99 0 1000", "100"]], "hint": "After sorting, where is the largest value? Where is the one just before it? / 排序後最大值在哪一格？它前面一格呢？"}
 );
 
 
@@ -730,7 +745,7 @@ Blockly.Extensions.register('free_expr', function(){
   this.getField('TEXT').setValidator(v => { try { parseExpr(v); this.setWarningText(null); } catch(e){ this.setWarningText(e.message); } return v; });
 });
 
-/* ================= Block-JSON helpers (answers, toolbox) ================= */
+/* ================= Block-JSON helpers (starter, toolbox) ================= */
 function B(type, fields, inputs, stmts){
   const o = {type};
   if (fields && Object.keys(fields).length) o.fields = fields;
@@ -780,27 +795,6 @@ const mainB = body => Object.assign(B('cpp_main', {}, {}, {BODY:body}), {x:30, y
 const printLoop = (v, end) => forL('i', num(0), '<', end, '++', [iff(cmp(V('i'), '>', num(0)), [space()]), cout(idx(v, V('i')))]);
 
 const starter = () => [intDecl('n, x'), cin(V('n'))];
-const ans40long = () => [intDecl('n, x'), cin(V('n')), vecDecl('v'),
-  forL('i', num(0), '<', V('n'), '++', [cin(V('x')), push('v', V('x'))]), printLoop('v', isz('v')), endl()];
-const ans40short = () => [intDecl('n'), cin(V('n')), vecSize('v', V('n')),
-  forEach('x', 'v', [cin(V('x'))]), printLoop('v', V('n')), endl()];
-const ans41 = () => [intDecl('n, x'), cin(V('n')), vecDecl('v'), intInit('sum', num(0)),
-  forL('i', num(0), '<', V('n'), '++', [cin(V('x')), push('v', V('x')), assign(V('sum'), '+=', V('x'))]), coutLine(V('sum'))];
-const ans41range = () => [intDecl('n, x'), cin(V('n')), vecDecl('v'),
-  forL('i', num(0), '<', V('n'), '++', [cin(V('x')), push('v', V('x'))]), intInit('sum', num(0)),
-  forEachVal('val', 'v', [assign(V('sum'), '+=', V('val'))]), coutLine(V('sum'))];
-const ans42 = () => [intDecl('n, x'), cin(V('n')), vecDecl('v'),
-  forL('i', num(0), '<', V('n'), '++', [cin(V('x')), iff(cmp(V('x'), '>', num(0)), [push('v', V('x'))])]),
-  ifElse(emp('v'), [coutLine(str('EMPTY'))], [
-    forL('i', ar(isz('v'), '-', num(1)), '>=', num(0), '--', [iff(cmp(V('i'), '!=', ar(isz('v'), '-', num(1))), [space()]), cout(idx('v', V('i')))]),
-    endl()])];
-const ans43 = () => [intDecl('n, x'), cin(V('n')), vecFill('freq', num(7), num(0)),
-  forL('i', num(0), '<', V('n'), '++', [cin(V('x')), inc(idx('freq', V('x')), '++')]),
-  forL('face', num(1), '<=', num(6), '++', [iff(cmp(V('face'), '>', num(1)), [space()]), cout(idx('freq', V('face')))]), endl()];
-const ans44 = () => [intDecl('n, x'), cin(V('n')), vecDecl('v'), intInit('sum', num(0)),
-  forL('i', num(0), '<', V('n'), '++', [cin(V('x')), push('v', V('x')), assign(V('sum'), '+=', V('x'))]),
-  sortV('v'), coutLine(idx('v', ar(sz('v'), '-', num(1)))), coutLine(idx('v', num(0))),
-  fixed(2, ar(dbl(V('sum')), '/', sz('v'))), printLoop('v', isz('v')), endl()];
 
 const tb = b => Object.assign({kind:'block'}, b);
 const lbl = text => ({kind:'label', text});
@@ -1107,7 +1101,11 @@ const $ = id => document.getElementById(id);
 let cur = 0, lineMap = {}, codeLines = [], traceData = null, tPos = 0, playTimer = null, loading = false;
 const store = {get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }};
 /* ClassWork blocks are kept per student on shared lab PCs. 課堂練習按學生分開儲存。 */
-const keyOf = i => EX[i].kind === 'cw' && USER ? `vecBlockly_${USER.sid}_${EX[i].id}` : 'vecBlockly_' + EX[i].id;
+/* Teacher account can save every task (Examples too) for lesson prep. 老師帳戶可儲存所有題目（包括例題）作備課。 */
+const TEACH = () => !!(USER && USER.cls === 'Teacher');
+const taskId = i => EX[i].kind === 'cw' ? EX[i].id : 'EX ' + EX[i].id;
+const canSave = i => EX[i].kind === 'cw' || TEACH();
+const keyOf = i => canSave(i) && USER ? `vecBlockly_${USER.sid}_${taskId(i)}` : 'vecBlockly_' + EX[i].id;
 const getMain = () => ws.getTopBlocks(true).find(b => b.type === 'cpp_main');
 
 function loadBody(body){
@@ -1126,13 +1124,12 @@ function selectEx(i){
   [...$('exTabs').children].forEach(b => b.classList.toggle('on', +b.dataset.i === i));
   $('cwSel').value = EX[i].kind === 'cw' ? String(i) : ''; $('cwSel').classList.toggle('on', EX[i].kind === 'cw');
   renderProblem();
-  const s = store.get(keyOf(i));
+  const s = store.get(keyOf(i)) || (TEACH() && EX[i].kind !== 'cw' ? store.get('vecBlockly_' + EX[i].id) : null);
   let ok = false;
   if (s) { try { loading = true; ws.clear(); Blockly.serialization.workspaces.load(JSON.parse(s), ws); ok = !!getMain(); } catch(e){ ok = false; } loading = false; }
   if (!ok) loadBody(starter()); else refresh();
-  $('ansSel').innerHTML = `<option value="">Load answer… 載入參考答案</option>` + EX[i].answers.map((a, k) => `<option value="${k}">${a[0]}</option>`).join('');
-  $('ansSel').hidden = !EX[i].answers.length;
-  $('bSave').hidden = EX[i].kind !== 'cw';
+  $('bSave').hidden = !canSave(i);
+  $('bSave').title = TEACH() ? 'Save to the teacher account (all tasks) / 儲存到老師帳戶（所有題目）' : 'Save to your account / 儲存到你的帳戶';
   setInput(0);
   $('out').textContent = ''; $('runMsg').innerHTML = ''; $('testRes').innerHTML = '';
   saveStatus();
@@ -1140,6 +1137,7 @@ function selectEx(i){
 function confirmReplace(){ return ws.getAllBlocks(false).length <= 3 || confirm('Replace your current blocks? / 取代目前的積木？'); }
 
 /* ================= Problem panel ================= */
+const teacherNote = () => !TEACH() ? '' : `<div class="tnote"><b>👩‍🏫 Teacher view 老師檢視</b><br>All ${EX[cur].tests.length} tests are shown in Run &amp; Test (students only see the Sample). 「執行測試」顯示全部測試資料（學生只見範例）。<br>Press 💾 Save to keep your prepared blocks in the cloud; open them on any computer after login. / 按「儲存」把備課積木存到雲端，任何電腦登入後都能打開。</div>`;
 function renderProblem(){
   const e = EX[cur], t = e.tests[0];
   if (e.kind === 'cw') {
@@ -1154,7 +1152,7 @@ function renderProblem(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="hint">Input</span><pre>${t[0]}</pre></div><div><span class="hint">Output</span><pre>${t[1]}</pre></div></div>
     <div class="predict"><b>Test all 全部測試：</b>Sample + ${e.tests.length - 1} hidden tests 隱藏測試。<br><span class="hint">Think about edge cases: N = 1, negatives, zeros. / 想想邊界情況：N = 1、負數、0。</span></div>
     <h3>Hint 提示</h3><p>${e.hint}</p>
-    <h3>Submit 提交</h3><p>Log in, then press <b>💾 Save 儲存</b>. Save again after every change. / 登入後按「儲存」；每次修改後再儲存。</p>`;
+    <h3>Submit 提交</h3><p>Log in, then press <b>💾 Save 儲存</b>. Save again after every change. / 登入後按「儲存」；每次修改後再儲存。</p>${teacherNote()}`;
     return;
   }
   $('problem').innerHTML = `
@@ -1169,11 +1167,12 @@ function renderProblem(){
     <div class="predict"><b>Predict 先猜：</b>${e.predict}<br><span class="hint">Check it in Trace. / 用「逐步追蹤」驗證。</span></div>
     <h3>Hint 提示</h3><p>${e.hint}</p>
     <h3>Common mistakes 常見錯誤</h3><ul>${e.mistakes.map(m => `<li>${m}</li>`).join('')}</ul>
-    <h3>Try 試一試</h3><ul>${e.tries.map(m => `<li>${m}</li>`).join('')}</ul>`;
+    <h3>Try 試一試</h3><ul>${e.tries.map(m => `<li>${m}</li>`).join('')}</ul>${teacherNote()}`;
 }
+const hideTests = () => EX[cur].kind === 'cw' && !TEACH();
 function setInput(k){
   $('inp').value = EX[cur].tests[k][0];
-  $('inChips').innerHTML = (EX[cur].kind === 'cw' ? EX[cur].tests.slice(0, 1) : EX[cur].tests).map((t, j) => `<button class="btn" data-k="${j}">${j ? 'Test ' + (j + 1) : 'Sample 範例'}</button>`).join('');
+  $('inChips').innerHTML = (hideTests() ? EX[cur].tests.slice(0, 1) : EX[cur].tests).map((t, j) => `<button class="btn" data-k="${j}">${j ? 'Test ' + (j + 1) : 'Sample 範例'}</button>`).join('');
 }
 
 /* ================= Code panel ================= */
@@ -1357,7 +1356,7 @@ $('bRun').onclick = () => {
   $('out').textContent = showWS(r.out);
   if (r.err) { $('runMsg').innerHTML = `<div class="msg err">Runtime error 執行錯誤：${esc(r.err)}</div>`; flagBlock(r.blockId); }
   else {
-    const k = (EX[cur].kind === 'cw' ? EX[cur].tests.slice(0, 1) : EX[cur].tests).findIndex(t => t[0].trim() === $('inp').value.trim());
+    const k = (hideTests() ? EX[cur].tests.slice(0, 1) : EX[cur].tests).findIndex(t => t[0].trim() === $('inp').value.trim());
     if (k >= 0) { const [c, label] = judge(r.out, EX[cur].tests[k][1]); $('runMsg').innerHTML = `<div class="msg ${c === 'pass' ? 'ok' : c === 'pe' ? 'warn' : 'err'}">${label}</div>`; }
     else $('runMsg').innerHTML = `<div class="msg ok">Finished 程式結束</div>`;
   }
@@ -1366,7 +1365,7 @@ $('bTest').onclick = () => {
   $('runMsg').innerHTML = ''; $('out').textContent = '';
   let prog; try { prog = compile(); } catch(e){ $('runMsg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
   let passed = 0;
-  const hide = EX[cur].kind === 'cw', H = '<span class="hint">hidden 隱藏</span>';
+  const hide = hideTests(), H = '<span class="hint">hidden 隱藏</span>';
   const rows = EX[cur].tests.map(([inp, exp], k) => {
     const r = execute(prog, inp, false);
     let c, label;
@@ -1627,9 +1626,9 @@ const hhmm = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleStri
 function saveStatus(){
   const el = $('saveStat'); if (!el || !EX[cur]) return;
   el.className = 'hint';
-  if (EX[cur].kind !== 'cw') { el.textContent = ''; return; }
-  if (!USER) { el.textContent = 'Log in to save 登入後可儲存'; return; }
-  const s = SAVED[EX[cur].id];
+  if (!USER) { el.textContent = EX[cur].kind === 'cw' ? 'Log in to save 登入後可儲存' : ''; return; }
+  if (!canSave(cur)) { el.textContent = ''; return; }
+  const s = SAVED[taskId(cur)];
   if (!s) { el.textContent = 'Not saved yet 未儲存'; el.className = 'hint dirty'; return; }
   if (s.blocks !== wsJSON()) { el.textContent = '● Unsaved changes 有未儲存的修改'; el.className = 'hint dirty'; return; }
   el.textContent = `✓ Saved 已儲存 ${hhmm(s.time)} · ${s.passed}/${s.total}`; el.className = 'hint okk';
@@ -1640,6 +1639,8 @@ function setUser(u){
   b.textContent = u ? `👤 ${u.cls} ${String(u.no).padStart(2, '0')} ${u.name} · Logout 登出` : '🔑 Login 登入';
   b.classList.toggle('in', !!u);
   document.documentElement.classList.toggle('locked', !u);
+  document.documentElement.classList.toggle('teacher', !!(u && u.cls === 'Teacher'));
+  $('bPrep').hidden = !(u && u.cls === 'Teacher');
   if (!u) SAVED = {};
 }
 /* Server copy wins only when it is newer than this browser's copy. 伺服器版本較新時才覆蓋本機。 */
@@ -1688,14 +1689,14 @@ $('loginForm').onsubmit = async e => {
 };
 $('bLogin').onclick = () => {
   if (!USER) return openLogin();
-  if (EX[cur].kind === 'cw' && SAVED[EX[cur].id] && SAVED[EX[cur].id].blocks !== wsJSON() && !confirm('You have unsaved changes. Log out anyway? / 有未儲存的修改，仍要登出？')) return;
+  if (canSave(cur) && SAVED[taskId(cur)] && SAVED[taskId(cur)].blocks !== wsJSON() && !confirm('You have unsaved changes. Log out anyway? / 有未儲存的修改，仍要登出？')) return;
   setUser(null); selectEx(cur); openLogin();
 };
 /* Run every test, then upload blocks + C++ + score. 先跑全部測試，再上傳積木、程式碼及分數。 */
 $('bSave').onclick = async () => {
-  if (EX[cur].kind !== 'cw') return;
   if (!USER) return openLogin();
-  const task = EX[cur].id, blocks = wsJSON(), code = codeLines.join('\n') + '\n';
+  if (!canSave(cur)) return;
+  const task = taskId(cur), blocks = wsJSON(), code = codeLines.join('\n') + '\n';
   let passed = 0;
   try { const prog = compile(); EX[cur].tests.forEach(([inp, exp]) => { const r = execute(prog, inp, false); if (!r.err && judge(r.out, exp)[0] === 'pass') passed++; }); } catch(e){ passed = 0; }
   const btn = $('bSave'); btn.disabled = true; $('saveStat').textContent = 'Saving… 儲存中'; $('saveStat').className = 'hint';
@@ -1707,6 +1708,58 @@ $('bSave').onclick = async () => {
   } catch(e){ $('saveStat').textContent = '✗ ' + e.message; $('saveStat').className = 'hint dirty'; }
   finally { btn.disabled = false; }
 };
+/* ================= Teacher lesson prep 老師備課 ================= */
+const CHECK = {};               // task id → {passed, total}
+function prepRows(){
+  const tr = (i, k) => {
+    const e = EX[i], t = taskId(i), s = SAVED[t], c = CHECK[t];
+    const local = store.get(keyOf(i));
+    const cloud = s ? `✓ ${hhmm(s.time)} · ${s.passed}/${s.total}${local && local !== s.blocks ? ' <span class="dirty">● changed 已改動</span>' : ''}` : '<span class="dirty">— not saved 未儲存</span>';
+    const chk = c ? `<span class="${c.passed === c.total ? 'pass' : 'fail'}">${c.passed}/${c.total}</span>` : '';
+    return `<tr data-i="${i}"><td>${k}</td><td>${e.title} <span class="hint">${e.zh}</span></td><td>${cloud}</td><td>${chk}</td></tr>`;
+  };
+  const head = '<tr><th>Task 題目</th><th>Title</th><th>Cloud 雲端</th><th>Check 驗證</th></tr>';
+  const ex = EX.map((e, i) => e.kind === 'cw' ? '' : tr(i, 'Example ' + e.id)).join('');
+  const cw = EX.map((e, i) => e.kind === 'cw' ? tr(i, 'CW ' + e.id.slice(3)) : '').join('');
+  $('prepBody').innerHTML = `<table><thead>${head}</thead><tbody>${ex}${cw}</tbody></table>`;
+}
+$('bPrep').onclick = () => { if (!TEACH()) return; $('prepMsg').textContent = ''; prepRows(); $('prepDlg').showModal(); };
+$('prepClose').onclick = () => $('prepDlg').close();
+$('prepBody').addEventListener('click', e => { const r = e.target.closest('tr[data-i]'); if (r) { $('prepDlg').close(); selectEx(+r.dataset.i); } });
+/* Visit every task, run all tests, collect C++. 逐題打開、跑測試、收集程式碼。 */
+async function prepSweep(each){
+  const back = cur, out = [];
+  for (let i = 0; i < EX.length; i++) {
+    selectEx(i);
+    await new Promise(r => setTimeout(r, 150));
+    let passed = 0;
+    try { const prog = compile(); EX[i].tests.forEach(([inp, exp]) => { const r = execute(prog, inp, false); if (!r.err && judge(r.out, exp)[0] === 'pass') passed++; }); } catch(e){ passed = 0; }
+    CHECK[taskId(i)] = {passed, total:EX[i].tests.length};
+    out.push({i, passed, code:codeLines.join('\n')});
+    if (each) each(i);
+  }
+  selectEx(back);
+  return out;
+}
+$('prepCheck').onclick = async () => {
+  const b = $('prepCheck'); b.disabled = true;
+  await prepSweep(i => { $('prepMsg').textContent = `Checking 驗證中 ${i + 1}/${EX.length}…`; });
+  const bad = EX.filter((e, i) => { const c = CHECK[taskId(i)]; return c.passed !== c.total; }).length;
+  $('prepMsg').textContent = bad ? `${bad} task(s) not fully passing 未全部通過` : 'All tasks pass 全部通過 ✓';
+  prepRows(); b.disabled = false;
+};
+$('prepExport').onclick = async () => {
+  const b = $('prepExport'); b.disabled = true; $('prepMsg').textContent = 'Collecting 收集中…';
+  const out = await prepSweep();
+  const txt = out.map(o => `// ===== ${EX[o.i].kind === 'cw' ? 'ClassWork ' + EX[o.i].id.slice(3) : 'Example ' + EX[o.i].id} · ${EX[o.i].title} ${EX[o.i].zh} · ${o.passed}/${EX[o.i].tests.length} =====\n${o.code}\n`).join('\n');
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'text/plain;charset=utf-8'}));
+  a.download = `Unit4_Prep_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}.txt`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('prepMsg').textContent = 'Downloaded 已下載'; prepRows(); b.disabled = false;
+};
+
 setUser(USER);
 if (USER) api('load', {token:USER.token}).then(r => { mergeSaved(r.saved); selectEx(cur); }).catch(() => {});
 else setTimeout(openLogin, 0);
@@ -1718,7 +1771,6 @@ $('cwSel').innerHTML = '<option value="">ClassWork 課堂練習 ▾</option>' + 
 $('cwSel').onchange = e => { if (e.target.value !== '') selectEx(+e.target.value); else selectEx(cur); };
 $('bStarter').onclick = () => { if (confirmReplace()) loadBody(starter()); };
 $('bClear').onclick = () => { if (confirmReplace()) loadBody([]); };
-$('ansSel').onchange = e => { const k = e.target.value; e.target.value = ''; if (k !== '' && confirmReplace()) loadBody(EX[cur].answers[+k][1]()); };
 $('bUndo').onclick = () => ws.undo(false);
 $('bRedo').onclick = () => ws.undo(true);
 
