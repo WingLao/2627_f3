@@ -3,8 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vector Blockly Lab</title>
+<title>C++ Blockly Lab</title>
+<script>/* ☀️/🌙 saved theme, applied before paint 先套用已存的深淺色 */ try { const t = localStorage.getItem('vecBlockly_theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- 100% silent class: no audio APIs anywhere. 全站靜音：不使用任何音訊。
+     Three small GitHub libraries (CDN, optional — the lab works without them):
+     canvas-confetti (silent confetti) · SortableJS (🧩 puzzle drag) · driver.js (🔦 spotlight tour) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js" defer></script>
+<!-- Chapter 1–3 tasks + Unit 4 extras (pure data, no answers). 第 1–3 章題目及第 4 章補充資料。 -->
+<script src="lab/units/unit1-3_basics.js"></script>
+<script src="lab/units/unit4_extras.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/blockly@11.2.1/blockly_compressed.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/blockly@11.2.1/msg/en.js"></script>
@@ -172,11 +183,10 @@ window.addEventListener('load', () => { try { window.makeClassLogo && window.mak
   --code-bg:#1a1d21; --hl:#3a3020; --kw:#c79bf2; --fn:#6fb6e8; --str:#f0a77a; --num:#7fd8ad; --pre:#e2c36b; --com:#7f8893;
   --cell:#23272d; --cell-line:#4a505a; --cell-chg:#5a4320;
 }
-/* Toolbox categories at 80% of their previous size. 積木目錄縮小 20%。 */
-.blocklyToolboxDiv{padding:3.2px 0}
-.blocklyToolboxDiv .blocklyTreeRow{height:17.6px;line-height:17.6px;margin-bottom:2.4px;padding-right:6.4px}
-.blocklyToolboxDiv .blocklyTreeLabel{font-size:11.2px}
-.blocklyToolboxDiv .blocklyTreeIcon{zoom:.8}
+/* Toolbox categories: easy to read and click. 積木目錄：清楚易按。 */
+.blocklyToolboxDiv{padding:4px 0}
+.blocklyToolboxDiv .blocklyTreeRow{height:24px;line-height:24px;margin-bottom:3px;padding-right:8px}
+.blocklyToolboxDiv .blocklyTreeLabel{font-size:12.5px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:12px/1.5 "Noto Sans TC",system-ui,-apple-system,sans-serif}
@@ -188,9 +198,16 @@ header h1 small{font-weight:400;color:var(--muted);margin-left:6px}
 .tabs-ex button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;font-size:11px}
 .tabs-ex button small{font-size:9.5px;opacity:.8;margin-left:2px}
 .tabs-ex button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-.app{display:grid;grid-template-columns:300px minmax(0,1.3fr) minmax(330px,1fr) minmax(300px,.95fr);height:calc(100vh - var(--hh));min-height:560px}
-.app.noprob{grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr) minmax(300px,.95fr)}
+/* Golden 3 columns: problem | blocks | code + Run/Trace/Flowchart tabs. "four" = flowchart gets its own column.
+   黃金三欄：題目｜積木｜程式碼＋分頁；four = 流程圖獨立第四欄（投影講解用）。 */
+.app{display:grid;grid-template-columns:290px minmax(0,1.25fr) minmax(360px,1fr);height:calc(100vh - var(--hh));min-height:560px}
+.app.noprob{grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr)}
 .app.noprob #problem{display:none}
+#flowCol{display:none!important}
+.app.four{grid-template-columns:290px minmax(0,1.3fr) minmax(330px,1fr) minmax(300px,.95fr)}
+.app.four.noprob{grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr) minmax(300px,.95fr)}
+.app.four #flowCol{display:flex!important}
+.app.four .ptabs button[data-p="flow"]{display:none}
 #mid,#flowCol{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-height:0}
 #flowWrap{flex:1;overflow:auto;background:var(--code-bg);min-height:0}
 .legend{font-weight:400;color:var(--muted);font-size:9.5px;white-space:normal}
@@ -302,14 +319,14 @@ table.res td pre{margin:0;white-space:pre-wrap;font:10px "JetBrains Mono",monosp
 #flow .node.fc-cur .nodeLabel,#flow .node.fc-cur text{color:#1f2328 !important;fill:#1f2328 !important}
 #flow .node.fc-sel rect,#flow .node.fc-sel polygon,#flow .node.fc-sel path{stroke:#d9822b !important;stroke-width:2.5px !important;stroke-dasharray:5 3}
 @media (max-width:1100px){
-  .app,.app.noprob{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto}
+  .app,.app.noprob,.app.four,.app.four.noprob{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto}
   #problem{grid-column:1 / -1;max-height:300px;border-right:0;border-bottom:1px solid var(--line)}
   #blocks{grid-column:1 / -1;height:62vh;min-height:460px}
   #mid,#flowCol{height:80vh;min-height:520px;border-top:1px solid var(--line)}
   #mid{border-left:0}
 }
 @media (max-width:760px){
-  .app,.app.noprob{display:block}
+  .app,.app.noprob,.app.four,.app.four.noprob{display:block}
   #blocks{height:70vh}
   #mid,#flowCol{height:auto;border-left:0}
   #codeWrap{max-height:50vh}
@@ -325,9 +342,6 @@ html.proj .cell{min-width:46px;height:42px}
 html.proj #problem pre,html.proj #problem code{font-size:13px}
 html.proj .hint,html.proj label.small,html.proj .legend{font-size:12px}
 /* ClassWork selector + login 課堂練習選單及登入 */
-header #cwSel{flex:0 0 auto;max-width:230px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:#fff}
-header #cwSel option{color:var(--ink);background:var(--panel)}
-header #cwSel.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 header #bLogin.in{background:rgba(255,255,255,.18);font-weight:600}
 #bSave[hidden],#bPrep[hidden],#bView[hidden]{display:none}
 html.preview header{box-shadow:inset 0 -3px 0 var(--warn)}
@@ -342,7 +356,7 @@ html.preview #bView{background:var(--warn);border-color:var(--warn);color:#1f232
 #loginDlg .row{display:flex;gap:8px;margin-top:6px}
 #loginDlg .row .sp{flex:1}
 /* Login gate: nothing visible before login. 未登入不顯示任何內容。 */
-html.locked main.app,html.locked #wb,html.locked header .tabs-ex,html.locked #cwSel,html.locked #bProb,html.locked #bWb,html.locked #bProj{visibility:hidden}
+html.locked main.app,html.locked #wb,html.locked header .tabs-ex,html.locked #bMap,html.locked #bTour,html.locked #bProb,html.locked #bWb,html.locked #bProj,html.locked #clearCard{visibility:hidden}
 html.locked #lgCancel{display:none}
 html.locked #loginDlg::backdrop{background:var(--bg)}
 html.proj table.res,html.proj table.res td pre{font-size:13px}
@@ -358,6 +372,136 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
 #prepDlg .pass{color:var(--ok);font-weight:600}
 #prepDlg .fail{color:var(--bad);font-weight:600}
 #prepDlg .dirty{color:var(--warn)}
+#prepDlg tr.unit th{background:var(--panel2);text-align:left;font-size:11px;color:var(--muted)}
+
+/* ===== v2 (2026-12-05): quest map, silent celebration, puzzles, hints, diff ===== */
+/* Header: quest pill, chapter pills, theme and tour buttons. 頁首：關卡進度、章節膠囊、深淺色及導覽。 */
+header .quest{display:flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap}
+header .quest b{font:600 11px "JetBrains Mono",monospace;color:#ffd884}
+.qbar{display:inline-block;width:54px;height:6px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden;vertical-align:middle}
+.qbar i{display:block;height:100%;width:0;background:#5cc27e;transition:width .3s}
+.tabs-ex button{position:relative;padding-left:18px}
+.tabs-ex button::before{content:'';position:absolute;left:7px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:rgba(255,255,255,.35)}
+.tabs-ex button.st-doing::before{background:#e8b04f}
+.tabs-ex button.st-done::before{background:#5cc27e}
+.tabs-ex button.boss{border-color:#ffd884}
+header h1 small#unitName{font-size:11px}
+/* Quest map dialog 關卡冒險地圖 */
+#mapDlg,#clearCard,#tourDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink)}
+#mapDlg{padding:0 16px 14px;width:min(980px,calc(100vw - 28px));max-height:88vh}
+#mapDlg::backdrop,#tourDlg::backdrop{background:rgba(0,0,0,.45)}
+#mapDlg .card-head{position:sticky;top:0;background:var(--panel);z-index:1;flex-wrap:wrap}
+.qlegend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:8px 0}
+.qlegend span{display:inline-flex;align-items:center;gap:4px}
+.qsw{width:12px;height:12px;border-radius:4px;border:2px solid var(--line);display:inline-block}
+.qsw.doing{border-color:var(--warn)}.qsw.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,transparent)}.qsw.boss{border-color:#c79a2b;border-style:double;border-width:3px}
+.qch{margin:12px 0 4px;display:flex;align-items:center;gap:10px}
+.qch h4{margin:0;font-size:13px}
+.qch .qbar{background:var(--panel2);width:90px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.qcard{text-align:left;border:2px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:7px 9px;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px;min-height:72px}
+.qcard:hover,.qcard:focus-visible{border-color:var(--accent);outline:none}
+.qcard .qid{font:600 10.5px "JetBrains Mono",monospace;color:var(--muted)}
+.qcard .qt{font-weight:600;font-size:12px;line-height:1.3}
+.qcard .qs{margin-top:auto;font-size:11px;letter-spacing:1px}
+.qcard .qtag{font-size:10px;color:var(--warn);font-weight:600}
+.qcard.st-doing{border-color:var(--warn)}
+.qcard.st-done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel2))}
+.qcard.boss{border-style:double;border-width:4px}
+.qcard.boss:not(.st-done){border-color:#c79a2b}
+.qcard.cur{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}
+/* Problem panel v2 題目卡 */
+#problem .topline{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#problem .stars{font-size:13px;letter-spacing:1px;white-space:nowrap}
+#problem .story{background:color-mix(in srgb,var(--accent) 10%,var(--panel2));border-radius:8px;padding:6px 9px;margin:6px 0 2px;font-size:11.5px}
+.boxc{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:10px;background:var(--panel2)}
+.boxc .bh{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600;margin-bottom:4px}
+.boxc .bh .hint{font-weight:400}
+.quiz button.opt{display:block;width:100%;text-align:left;margin:4px 0;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:5px 8px;font:inherit;cursor:pointer}
+.quiz button.opt:hover:not([disabled]){border-color:var(--accent)}
+.quiz button.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--panel))}
+.quiz button.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
+.quiz button.opt[disabled]{cursor:default}
+.hlayer{border-left:3px solid var(--accent);background:var(--panel);border-radius:0 7px 7px 0;padding:5px 8px;margin:5px 0;font-size:11.5px}
+.hlayer b.n{color:var(--accent);margin-right:4px}
+.hbtns{display:flex;gap:6px;margin-top:6px}
+.hbtns .btn{flex:1}
+#problem details{margin-top:8px}
+#problem details summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:11px}
+/* Blocks column: mode switch + puzzle 拼圖暖身 */
+#blocks{position:relative}
+#modeSeg[hidden]{display:none}
+#modeSeg button.dot::after{content:'●';color:var(--warn);font-size:8px;margin-left:3px;vertical-align:top}
+#blocks.pz-on #blocklyDiv,#blocks.pz-on .bonly{display:none}
+#parsonsView{flex:1;overflow:auto;padding:12px 14px;min-height:0;background:var(--code-bg)}
+#parsonsView[hidden]{display:none}
+.pz-title{font-weight:600;margin-bottom:4px}
+.pz-frame{margin:2px 0;color:var(--muted);font:12px "JetBrains Mono",monospace;white-space:pre}
+#pzList{list-style:none;margin:4px 0;padding:0;min-height:40px;border:2px dashed var(--line);border-radius:9px;padding:5px}
+.pz-item{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:7px;margin:4px 0;padding:4px 6px;cursor:grab;user-select:none}
+.pz-item:active{cursor:grabbing}
+.pz-item code{flex:1;white-space:pre;font:12.5px "JetBrains Mono",monospace;overflow-x:auto}
+.pz-grip{color:var(--muted);font-size:12px}
+.pz-item .btn{padding:1px 7px;font-size:11px}
+.pz-item.ok{border-color:var(--ok)}
+.pz-item.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.pz-ghost{opacity:.4}
+#pzTray{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;min-height:26px}
+.pz-chip{border:1px dashed var(--bad);background:var(--panel);color:var(--ink);border-radius:7px;padding:3px 8px;font:11.5px "JetBrains Mono",monospace;cursor:pointer;white-space:pre}
+.pz-foot{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+/* Trace v2: code-line sync, speed, uninitialised tag 逐步追蹤 */
+#code .ln.trace-cur{background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+.var .uninit{margin-left:4px;color:#fff;background:#d9822b;border-radius:4px;padding:0 4px;font-size:9.5px;font-family:"Noto Sans TC",sans-serif}
+.trace-ctl select{padding:4px}
+.kbd{font:10px "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--panel2)}
+/* Diff + diagnosis 紅綠差異比對 */
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.diff pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;white-space:pre-wrap;font:11px "JetBrains Mono",monospace}
+.d-bad{background:color-mix(in srgb,var(--bad) 30%,transparent);color:var(--ink);border-radius:3px;outline:1px solid var(--bad)}
+.d-good{background:color-mix(in srgb,var(--ok) 28%,transparent);color:var(--ink);border-radius:3px;outline:1px solid var(--ok)}
+.diag{margin:6px 0 0;padding-left:18px;font-size:11px}
+.diag li{margin:2px 0}
+.oob{display:flex;align-items:flex-end;gap:0;margin:6px 0;flex-wrap:wrap}
+.oob .cellw .cell.out{border-style:dashed;border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+tr.diffrow td{background:var(--panel2)}
+/* Test reveal + stage clear 測試逐行翻牌及過關卡 */
+table.res tr.wait td:last-child{color:var(--muted)}
+table.res tr.flip td:last-child{animation:flipIn .25s ease-out both}
+@keyframes flipIn{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+.shake{animation:shake .3s ease-in-out}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+#clearCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;width:min(380px,calc(100vw - 32px));padding:18px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#clearCard[hidden]{display:none}
+#clearCard.pop{animation:popIn .22s ease-out both}
+@keyframes popIn{from{transform:translate(-50%,-50%) scale(.92);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#clearCard h3{margin:0 0 4px;font-size:20px}
+#clearCard .cs{font-size:24px;letter-spacing:4px;margin:4px 0}
+#clearCard .row{justify-content:center}
+#ccSave{font-size:13px;padding:8px 14px}
+.spot-ring{position:relative;z-index:60;box-shadow:0 0 0 3px var(--accent),0 0 0 9999px rgba(0,0,0,.45)!important;border-radius:6px}
+/* driver.js popover in both themes 導覽泡泡深淺色 */
+.driver-popover.lab-pop{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-family:"Noto Sans TC",system-ui,sans-serif}
+.driver-popover.lab-pop .driver-popover-title{font-size:15px}
+.driver-popover.lab-pop .driver-popover-description{color:var(--ink);font-size:13px;line-height:1.55}
+.driver-popover.lab-pop .driver-popover-footer button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);text-shadow:none;font-family:inherit}
+.driver-popover.lab-pop .driver-popover-footer .driver-popover-next-btn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.driver-popover.lab-pop .driver-popover-arrow-side-left{border-left-color:var(--panel)}
+.driver-popover.lab-pop .driver-popover-arrow-side-right{border-right-color:var(--panel)}
+.driver-popover.lab-pop .driver-popover-arrow-side-top{border-top-color:var(--panel)}
+.driver-popover.lab-pop .driver-popover-arrow-side-bottom{border-bottom-color:var(--panel)}
+#tourDlg{padding:16px 20px;width:min(440px,calc(100vw - 32px))}
+#tourDlg ol{padding-left:20px}
+#flowBox{display:flex;flex-direction:column;flex:1;min-height:0}
+#pane-flow{padding:0;display:flex;flex-direction:column}
+#pane-flow[hidden]{display:none}
+html.proj .qcard .qt{font-size:14px}
+html.proj .hlayer,html.proj #problem .story{font-size:13.5px}
+html.proj .pz-item code{font-size:15px}
+@media (max-width:1500px){ header .quest .ql,header #bTour .tl{display:none} }
+@media (prefers-reduced-motion: reduce){
+  .shake,#clearCard.pop,table.res tr.flip td:last-child{animation:none}
+  .qbar i{transition:none}
+}
 </style>
 </head>
 <body>
@@ -365,10 +509,12 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
   <a class="brand" href="https://winglao.github.io/cdsj5-programming/#overview" target="_blank" rel="noopener" title="CDSJ5 Programming 程式語言班">
     <span id="class-logo" class="class-logo" role="img" aria-label="CDSJ5 Programming LOGO"><svg class="logo-fallback" viewBox="0 0 132 68" aria-hidden="true"><defs><linearGradient id="logo-gold" x1="0" x2="1"><stop offset="0" stop-color="#8fa9b6"/><stop offset=".5" stop-color="#ffd884"/><stop offset="1" stop-color="#8fa9b6"/></linearGradient></defs><path d="M66 34C42 8 12 12 12 34s30 26 54 0s54-22 54 0s-30 26-54 0" fill="none" stroke="#5a4526" stroke-width="5" stroke-linecap="round" transform="translate(1.5 2)"/><path d="M66 34C42 8 12 12 12 34s30 26 54 0s54-22 54 0s-30 26-54 0" fill="none" stroke="url(#logo-gold)" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 2.4"/></svg></span>
   </a>
-  <h1>Unit 4 · Vector Blockly Lab <small>積木學 C++ vector</small></h1>
+  <h1>C++ Blockly Lab <small id="unitName">積木學 C++</small></h1>
+  <button class="btn quest" id="bMap" title="Quest map: every chapter and task / 關卡地圖：所有章節及題目"><span>🗺️</span><span class="ql">Map 關卡地圖</span><b id="qCount">0/0</b><span class="qbar"><i id="qBar"></i></span></button>
   <div class="tabs-ex" id="exTabs"></div>
-  <select class="btn" id="cwSel" title="ClassWork 課堂練習"></select>
   <span class="sp"></span>
+  <button class="btn" id="bTour" title="Replay the beginner tour / 重播新手導覽">🔦<span class="tl"> Tour 導覽</span></button>
+  <button class="btn" id="bTheme" title="Light / dark theme 淺色 / 深色">🌙</button>
   <button class="btn tog" id="bView" hidden title="Preview what students see / 預覽學生看到的畫面">👁 Student view 學生畫面</button>
   <button class="btn" id="bPrep" hidden title="Lesson prep: saved status of every task / 備課：所有題目的儲存狀態">📋 Prep 備課</button>
   <button class="btn" id="bLogin" title="Student login 學生登入">🔑 Login 登入</button>
@@ -380,21 +526,33 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
   <section id="problem"></section>
   <section id="blocks">
     <div class="toolbar">
-      <button class="btn" id="bStarter" title="Load starter blocks / 載入起始積木">Starter 起始</button>
-      <button class="btn" id="bClear" title="Keep only int main() / 只保留主程式">Clear 清空</button>
-      <button class="btn" id="bUndo" title="Undo / 復原">↶</button>
-      <button class="btn" id="bRedo" title="Redo / 重做">↷</button>
+      <span class="seg" id="modeSeg" hidden><button data-m="pz" title="Warm-up puzzle: put real C++ lines in order / 拼圖暖身：把 C++ 排好次序">🧩 拼圖暖身</button><button data-m="bk" class="on" title="Build with blocks / 用積木建構">🧱 積木建構</button></span>
+      <button class="btn bonly" id="bStarter" title="Load starter blocks / 載入起始積木">Starter 起始</button>
+      <button class="btn bonly" id="bClear" title="Keep only int main() / 只保留主程式">Clear 清空</button>
+      <button class="btn bonly" id="bUndo" title="Undo / 復原">↶</button>
+      <button class="btn bonly" id="bRedo" title="Redo / 重做">↷</button>
       <button class="btn pri" id="bSave" title="Save to your account / 儲存到你的帳戶">💾 Save 儲存</button>
       <span class="hint" id="saveStat"></span>
       <span class="sp"></span>
-      <span class="hint" id="wsHint">Drag blocks into int main() / 把積木拖進 int main()</span>
+      <span class="hint bonly" id="wsHint">Drag blocks into int main() / 把積木拖進 int main()</span>
     </div>
     <div id="blocklyDiv"></div>
+    <div id="parsonsView" hidden aria-label="Warm-up puzzle 拼圖暖身">
+      <div class="pz-title" id="pzTitle"></div>
+      <div class="hint">Drag the cards (or use ▲ ▼) into the right order. One card is a <b>wrong line</b> — press ✕ to remove it. / 拖拉卡片（或按 ▲ ▼）排好次序；其中一張是<b>錯誤的干擾項</b>，按 ✕ 移除。</div>
+      <pre class="pz-frame">int main() {</pre>
+      <ol id="pzList"></ol>
+      <pre class="pz-frame">    return 0;
+}</pre>
+      <div class="hint" style="margin-top:8px">🗑️ Removed lines — click to put back / 已移除（按一下放回）：</div>
+      <div id="pzTray"></div>
+      <div class="pz-foot"><span id="pzMsg" class="hint"></span><span style="display:flex;gap:6px"><button class="btn" id="pzShuffle">🔀 Shuffle 重新洗牌</button><button class="btn pri" id="pzCheck">✓ Check 檢查拼圖</button></span></div>
+    </div>
   </section>
   <section id="mid">
-    <div class="card-head">C++ Code 程式碼 <span class="legend">click a line → block 點行找積木</span><span class="sp"></span><button class="btn" id="bCopy">Copy 複製</button></div>
+    <div class="card-head">💻 C++ Code 程式碼 <span class="legend">click a line → block 點行找積木</span><span class="sp"></span><button class="btn" id="bCopy">Copy 複製</button><button class="btn tog" id="bFour" title="Flowchart in its own column (for the projector) / 流程圖獨立一欄（投影講解）">⇥ 4 欄</button></div>
     <div id="codeWrap"><pre id="code"></pre></div>
-    <div class="ptabs"><button class="on" data-p="run">Run &amp; Test 執行測試</button><button data-p="trace">Trace 逐步追蹤</button></div>
+    <div class="ptabs"><button class="on" data-p="run">▶ Run &amp; Test 執行測試</button><button data-p="trace">🎬 Trace 逐步動畫</button><button data-p="flow">🔀 Flowchart 流程圖</button></div>
     <div class="pane" id="pane-run">
       <label class="small">Input 輸入（stdin）</label>
       <textarea id="inp" spellcheck="false"></textarea>
@@ -414,9 +572,10 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
         <button class="btn" id="tPrev">◀</button>
         <button class="btn" id="tPlay">▶ Play</button>
         <button class="btn" id="tNext">▶|</button>
+        <select class="btn" id="tSpeed" title="Speed 速度"><option value="1400">0.5x</option><option value="700" selected>1x</option><option value="350">2x</option></select>
         <input type="range" id="tSlider" min="0" max="0" value="0">
       </div>
-      <div class="hint" id="tInfo">Uses the input in Run &amp; Test. Each step shows values <b>before</b> the highlighted block runs. / 使用「執行測試」的輸入；每一步顯示「執行高亮積木之前」的數值。</div>
+      <div class="hint" id="tInfo">Uses the input in Run &amp; Test. Each step shows values <b>before</b> the highlighted block runs (block + C++ line + flowchart light up together). Keys: <span class="kbd">←</span> <span class="kbd">→</span> step, <span class="kbd">Space</span> play / pause. / 使用「執行測試」的輸入；每一步顯示「執行高亮積木之前」的數值，積木、C++ 行、流程圖同步亮起。鍵盤：← → 逐步，空白鍵 播放／暫停。</div>
       <div id="tMsg"></div>
       <div class="now" id="tNow" hidden></div>
       <div class="vars" id="tVars"></div>
@@ -424,10 +583,13 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
       <label class="small">Output so far 目前輸出</label>
       <pre class="outbox" id="tOut"></pre>
     </div>
+    <div class="pane" id="pane-flow" hidden></div>
   </section>
   <section id="flowCol">
-    <div class="card-head">Flowchart 流程圖 <span class="legend">◇ decision 判斷　▱ input/output 輸入輸出　▭ step 步驟</span><span class="sp"></span><button class="btn" id="bCopyMm" title="Copy as Mermaid for .md notes / 複製到 .md 筆記">Copy Mermaid</button></div>
-    <div id="flowWrap"><div id="flow"></div></div>
+    <div id="flowBox">
+      <div class="card-head">🔀 Flowchart 流程圖 <span class="legend">◇ decision 判斷　▱ input/output 輸入輸出　▭ step 步驟</span><span class="sp"></span><button class="btn" id="bCopyMm" title="Copy as Mermaid for .md notes / 複製到 .md 筆記">Copy Mermaid</button></div>
+      <div id="flowWrap"><div id="flow"></div></div>
+    </div>
   </section>
 </main>
 <dialog id="loginDlg" aria-label="Student login 學生登入">
@@ -436,7 +598,7 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
     <label class="small">Class 班別<select id="lgCls" class="btn"></select></label>
     <label class="small">Student 學生<select id="lgStu" class="btn"></select></label>
     <label class="small">Password 密碼 · Student ID 學生編號（no dash 不用輸入 -）
-      <input id="lgPw" type="password" maxlength="40"placeholder="e.g. 1234567-8 → 12345678" autocomplete="off" autocapitalize="characters"></label>
+      <input id="lgPw" type="password" maxlength="40" placeholder="e.g. 1234567-8 → 12345678" autocomplete="off" autocapitalize="characters"></label>
     <div id="lgMsg"></div>
     <div class="row"><span class="sp"></span><button type="button" class="btn" id="lgCancel">Cancel 取消</button><button type="submit" class="btn pri" id="lgGo">Login 登入</button></div>
   </form>
@@ -448,6 +610,32 @@ html.proj table.res,html.proj table.res td pre{font-size:13px}
     <button class="btn" id="prepClose">✕</button></div>
   <div id="prepBody"></div>
   <p class="hint">Cloud = last 💾 Save on the teacher account. Check = tests run on the blocks in this browser now. Click a row to open it. / 「雲端」是老師帳戶最後一次儲存；「驗證」是用本機目前的積木跑測試。按一行即可打開該題。</p>
+</dialog>
+<dialog id="mapDlg" aria-label="Quest map 關卡地圖">
+  <div class="card-head">🗺️ Quest Map 關卡冒險地圖 <span class="hint" id="mapSum"></span><span class="sp"></span><button class="btn" id="mapClose">✕</button></div>
+  <div class="qlegend">
+    <span><i class="qsw"></i>Not started 未挑戰</span><span><i class="qsw doing"></i>In progress / not saved 挑戰中／未存</span>
+    <span><i class="qsw done"></i>Cleared 已通關 ✓</span><span><i class="qsw boss"></i>👑 Boss 關</span>
+    <span>⭐ all tests pass 全部通過 · ⭐⭐ clean, no loose / banned blocks 無多餘或違規積木 · ⭐⭐⭐ 🔮 guessed right, 🧩 puzzle done, or no layer-3 hint 先猜答對／拼圖完成／不看第 3 層錦囊</span>
+  </div>
+  <div id="mapBody"></div>
+</dialog>
+<div id="clearCard" hidden role="dialog" aria-live="polite" aria-label="Stage clear 過關">
+  <h3>🎉 Stage Clear! 過關</h3>
+  <div class="cs" id="ccStars"></div>
+  <p id="ccText" class="hint"></p>
+  <p id="ccSaveMsg" class="hint"></p>
+  <div class="row"><button class="btn" id="ccStay">Stay 留在本關</button><button class="btn pri" id="ccSave">💾 Save &amp; next 儲存並前往下一關 ➜</button></div>
+</div>
+<dialog id="tourDlg" aria-label="Beginner tour 新手導覽">
+  <h3 style="margin:0 0 8px">🔦 How to play 玩法（4 steps 步）</h3>
+  <ol>
+    <li>🗺️ <b>Map 關卡地圖</b>: start at Chapter 1 and clear one task at a time. / 由第 1 章開始，一關一關闖。</li>
+    <li>📄 <b>Problem 題目</b>: read the task and Sample; stuck? open 💡 hints. / 看題目和範例；卡住就打開 💡 錦囊。</li>
+    <li>🧱 <b>Blocks 積木</b>: drag blocks from the left list into <code>int main()</code>. / 由左邊分類拖積木放入 int main()。</li>
+    <li>✓ <b>Test all 全部測試</b>, then 💾 <b>Save 儲存</b>. / 全對後記得儲存！</li>
+  </ol>
+  <div class="row" style="justify-content:flex-end"><button class="btn pri" id="tourOk">OK 明白</button></div>
 </dialog>
 <aside id="wb" hidden aria-label="Whiteboard 白板筆記">
   <div class="card-head">📝 Whiteboard 白板筆記 <span class="legend" id="wbTitle"></span><span class="hint" id="wbStatus"></span><span class="sp"></span>
@@ -554,6 +742,24 @@ EX.push(
  {"id": "CW 4-9", "kind": "cw", "title": "Find the Minimum", "zh": "找最小值", "lvl": "Level 5 ★★★★★", "from": "Example 4-5", "en": "Read N integers into a vector. Find the minimum by comparing the values one by one. Do not use <code>sort</code>.", "zhs": "把 N 個整數存入 vector，逐格比較找出最小值；不可使用 sort。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print the minimum value. / 輸出最小值。", "cons": "1 ≤ N ≤ 100; |value| ≤ 1000", "tests": [["5\n4 2 9 1 6", "1"], ["1\n0", "0"], ["4\n-3 7 -3 5", "-3"], ["6\n100 99 98 97 96 95", "95"], ["3\n-1000 1000 0", "-1000"]], "hint": "Adapt Example 4-5. Start from <code>v[0]</code>; which comparison sign must change? / 由第一格開始；比較符號要改成甚麼？"},
  {"id": "CW 4-10", "kind": "cw", "title": "Second Largest without Sorting", "zh": "不排序找第二大", "lvl": "Level 5 ★★★★★", "from": "Example 4-5", "en": "Read N integers into a vector. Values may repeat. Print the second largest <b>different</b> value. Do not use <code>sort</code>.", "zhs": "把 N 個整數存入 vector，數值可以重複。輸出第二大的「不同」數值；不可使用 sort。", "inF": "Line 1: N. Line 2: N integers. / 第一行 N；第二行 N 個整數。", "outF": "Print the second largest different value. / 輸出第二大的不同數值。", "cons": "2 ≤ N ≤ 100; |value| ≤ 1000; at least two different values. / 至少有兩個不同的數值。", "tests": [["6\n7 3 9 9 5 2", "7"], ["2\n4 -1", "-1"], ["5\n6 6 6 6 2", "2"], ["4\n-8 -3 -3 -5", "-5"], ["3\n1000 -1000 1000", "-1000"]], "hint": "First find the maximum as in Example 4-5. Then scan again for the largest value that is smaller than the maximum. / 先找最大值，再走訪一次，找「比最大值小」之中最大的數。"}
 );
+/* Banned blocks, checked before Run / Test all / Save. 禁用積木：執行、測試、儲存前檢查。 */
+const FORBID_U4 = {'4-5':['sort', 'reverse'], 'CW 4-3':['sort', 'reverse'], 'CW 4-9':['sort', 'reverse'], 'CW 4-10':['sort', 'reverse']};
+EX.forEach(e => { e.unit = 4; if (FORBID_U4[e.id]) e.forbid = FORBID_U4[e.id]; });
+/* Unit 4 extras (lab/units/unit4_extras.js): 🔮 quiz, 💡 3 hint layers, 🧩 warm-up. null layer = the hint above. */
+(() => {
+  const X = window.LAB_U4 || {};
+  EX.forEach(e => {
+    const x = X[e.kind === 'cw' ? e.id : 'EX ' + e.id]; if (!x) return;
+    ['predictQuiz', 'parsons', 'spot', 'boss'].forEach(k => { if (x[k] !== undefined) e[k] = x[k]; });
+    if (x.hints) e.hints = x.hints.map(h => h === null ? e.hint : h);
+  });
+})();
+if (EX.find(e => e.id === 'CW 4-10')) EX.find(e => e.id === 'CW 4-10').boss = true;
+/* 🌱 Chapter 1–3 basics go first (lab/units/unit1-3_basics.js). 第 1–3 章基礎關放最前。 */
+EX.unshift(...(Array.isArray(window.LAB_BASICS) ? window.LAB_BASICS : []));
+const UNITS = {1:'🌱 Ch 1 · Input, Output &amp; Maths 輸入輸出與運算', 2:'🔀 Ch 2 · Conditions &amp; % 條件與餘數', 3:'🔁 Ch 3 · for Loops 迴圈', 4:'📦 Ch 4 · Vector'};
+const UNIT_TXT = {1:'第 1 章 Basics', 2:'第 2 章 Conditions', 3:'第 3 章 Loops', 4:'第 4 章 Vector'};
+const unitOf = i => EX[i].unit || 4;
 
 
 /* ================= Block definitions ================= */
@@ -813,6 +1019,12 @@ const mainB = body => Object.assign(B('cpp_main', {}, {}, {BODY:body}), {x:30, y
 const printLoop = (v, end) => forL('i', num(0), '<', end, '++', [iff(cmp(V('i'), '>', num(0)), [space()]), cout(idx(v, V('i')))]);
 
 const starter = () => [intDecl('n, x'), cin(V('n'))];
+/* Per-task starter: [] = empty main (no-input tasks); {decl, type} / {cin:[...]}. 每題自訂起始積木。 */
+function starterFor(i){
+  const s = EX[i] && EX[i].starter;
+  if (!Array.isArray(s)) return starter();
+  return s.map(d => d.cin ? cin(...d.cin.map(V)) : intDecl(d.decl, d.type));
+}
 
 const tb = b => Object.assign({kind:'block'}, b);
 const lbl = text => ({kind:'label', text});
@@ -852,6 +1064,37 @@ const TOOLBOX = {kind:'categoryToolbox', contents:[
    tb(B('cpp_expr', {TEXT:'v[i] * 2 + 1'})), tb(B('cpp_expr', {TEXT:'x % 2 == 0'})),
    tb(B('cpp_expr', {TEXT:'double(sum) / v.size()'})), tb(B('cpp_expr', {TEXT:'max(v[0], v.back())'}))]}
 ]};
+/* Progressive toolbox 動態精選工具箱: Ch 1 Variables + I/O + Math; Ch 2 + Logic; Ch 3 + Loops; Ch 4 everything (TOOLBOX above).
+   No vector blocks before Chapter 4. 第 4 章前不出現 vector 積木。 */
+const CAT_BASIC = {
+  var:{kind:'category', name:'Variables 變數', colour:COL.v, contents:[
+    tb(intDecl('a, b')), tb(intDecl('x', 'double')), tb(intInit('sum', num(0))), tb(intInit('cnt', num(0))),
+    tb(assign(V('sum'), '+=', V('i'))), tb(assign(V('x'), '=', num(0))), tb(inc(V('cnt'), '++')), tb(V('x')), tb(num(0))]},
+  io:{kind:'category', name:'I/O 輸入輸出', colour:COL.io, contents:[
+    lbl('⊕ / ⊖ add or remove slots 增減格數'),
+    tb(cin(V('x'))), tb(cin(V('a'), V('b'))), tb(coutLine(V('x'))), tb(cout(V('x'))), tb(cout(V('a'), manip('sp'), V('b'), manip('nl'))),
+    tb(str('Hello C++')), tb(space()), tb(endl()), tb(manip('nl')),
+    lbl('2 decimal places 兩位小數'),
+    tb(fixed(2, V('x'))), tb(manip('fixed')), tb(B('cpp_setprec', {DIGITS:2}))]},
+  logic:{kind:'category', name:'Logic 條件', colour:COL.logic, contents:[
+    tb(ifElse(cmp(ar(V('x'), '%', num(2)), '==', num(0)), [], [])), tb(iff(cmp(V('x'), '>', num(0)), [])), tb(ifElse(cmp(V('a'), '>', V('b')), [], [])),
+    tb(cmp(V('x'), '>=', num(60))), tb(B('cpp_logic', {OP:'&&'})), tb(B('cpp_not')), tb(B('cpp_bool', {VAL:'true'}))]},
+  loop:{kind:'category', name:'Loops 迴圈', colour:COL.loop, contents:[
+    tb(forL('i', num(1), '<=', num(10), '++', [])), tb(forL('i', num(1), '<=', V('n'), '++', [])), tb(forL('i', num(10), '>=', num(1), '--', [])),
+    lbl('Nested loop 雙層迴圈：inner j 內層 j'),
+    tb(forL('j', num(1), '<=', V('i'), '++', []))]},
+  math:{kind:'category', name:'Math 運算', colour:COL.math, contents:[
+    tb(ar(V('a'), '+', V('b'))), tb(ar(V('a'), '*', V('b'))), tb(ar(V('x'), '%', num(2))), tb(ar(V('a'), '/', V('b'))), tb(dbl(V('a'))), tb(num(0))]}
+};
+const UNIT_CATS = {1:['var', 'io', 'math'], 2:['var', 'io', 'logic', 'math'], 3:['var', 'io', 'loop', 'logic', 'math']};
+const allCat = (name, btn, note) => ({kind:'category', name, colour:'#8a8f98', contents:[lbl(note)].concat(btn ? [{kind:'button', text:btn, callbackKey:'toggleAll'}] : [])});
+function toolboxFor(unit, all){
+  if (unit >= 4) return {kind:'categoryToolbox', contents:TOOLBOX.contents.concat([allCat('✓ All blocks 全部積木', null, 'Chapter 4 shows every block. 第 4 章已顯示全部積木。')])};
+  if (all) return {kind:'categoryToolbox', contents:TOOLBOX.contents.concat([allCat('🔒 Fewer blocks 精簡', '🔒 Only this chapter 只顯示本章積木', 'Back to the blocks for this chapter. 回到本章精選積木。')])};
+  return {kind:'categoryToolbox', contents:UNIT_CATS[unit].map(k => CAT_BASIC[k]).concat([allCat('🔓 All blocks 全部積木', '🔓 Show all blocks 顯示全部積木', 'More blocks for later chapters. 之後章節的積木。')])};
+}
+/* Category names for 🔦 hint spotlight. 指路用的分類名稱。 */
+const SPOT_CAT = {var:'Variables', io:'I/O', logic:'Logic', loop:'Loops', math:'Math', vec:'Vector'};
 
 /* ================= Types ================= */
 let SYM = {};
@@ -1035,18 +1278,22 @@ function axJS(n){
 const MANIP_JS = {endl:'"\\n"', nl:'"\\n"', sp:'" "', fixed:'({m:"fixed"})'};
 Object.assign(J.forBlock, {
   cpp_main: b => J.statementToCode(b, 'BODY') + `__step("__end", ${GET});\n`,
-  cpp_int_decl: b => `let ${f(b, 'NAMES').split(',').map(s => `${u(s.trim())} = __g(${qs(f(b, 'TYPE'))})`).join(', ')};\n`,
-  cpp_int_init: b => `let ${u(f(b, 'NAME'))} = ${conv(jv(b, 'VALUE', O.NONE), f(b, 'TYPE'))};\n`,
+  /* __uninit / __init: Trace marks variables that still hold a garbage value ⚠️ 未設初值. */
+  cpp_int_decl(b){ const ns = f(b, 'NAMES').split(',').map(s => s.trim()), T = f(b, 'TYPE');
+    return `let ${ns.map(s => `${u(s)} = __g(${qs(T)})`).join(', ')};${T === 'string' ? '' : ` __uninit(${JSON.stringify(ns)});`}\n`; },
+  cpp_int_init: b => `let ${u(f(b, 'NAME'))} = ${conv(jv(b, 'VALUE', O.NONE), f(b, 'TYPE'))}; __init(${qs(f(b, 'NAME'))});\n`,
   cpp_assign(b){
     const t = jv(b, 'TARGET', O.NONE), e = jv(b, 'VALUE', O.NONE), op = f(b, 'OP'), tt = ty(b, 'TARGET');
-    if (op === '=') return `${t} = ${conv(e, tt)};\n`;
+    const tb = b.getInputTargetBlock('TARGET'), mark = op === '=' && tb && tb.type === 'cpp_var' ? ` __init(${qs(f(tb, 'NAME'))});` : '';
+    if (op === '=') return `${t} = ${conv(e, tt)};${mark}\n`;
     return `${t} = ${conv(jsBin(t, op[0], `(${e})`, tt, ty(b, 'VALUE')).js, tt)};\n`;
   },
   cpp_incr: b => `${jv(b, 'TARGET', O.POSTFIX)}${f(b, 'OP')};\n`,
   cpp_var: b => [u(f(b, 'NAME')), O.ATOMIC],
   cpp_num: b => { const n = f(b, 'NUM'); return [n, n.startsWith('-') ? O.UNARY : O.ATOMIC]; },
   cpp_bool: b => [f(b, 'VAL'), O.ATOMIC],
-  cpp_cin: b => b.itemNames_().map(n => `${jv(b, n, O.NONE)} = __cin(${qs(ty(b, n))});`).join(' ') + '\n',
+  cpp_cin: b => b.itemNames_().map(n => { const tb = b.getInputTargetBlock(n);
+    return `${jv(b, n, O.NONE)} = __cin(${qs(ty(b, n))});${tb && tb.type === 'cpp_var' ? ` __init(${qs(f(tb, 'NAME'))});` : ''}`; }).join(' ') + '\n',
   cpp_cout: b => b.itemNames_().map(n => `__out(${jv(b, n, O.NONE)}, ${qs(ty(b, n))});`).join(' ') + '\n',
   cpp_cout_space: () => `__out(" ", "string");\n`,
   cpp_cout_endl: () => `__out("\\n", "string");\n`,
@@ -1082,7 +1329,7 @@ Object.assign(J.forBlock, {
   cpp_cin_expr(b){ const v = f(b, 'VAR'), s = SYM[v];
     if (!s) throw new RunErr(`'${v}' was not declared — add a declaration block first. / 變數 ${v} 未宣告。`, b.id);
     if (s.vec) throw new RunErr(`cin >> ${v}: a whole vector cannot be read — use a variable. / 不能直接讀入整個 vector。`, b.id);
-    return [`(__has() ? (${u(v)} = __cin(${qs(s.t)}), true) : false)`, O.ATOMIC]; },
+    return [`(__has() ? (${u(v)} = __cin(${qs(s.t)}), __init(${qs(v)}), true) : false)`, O.ATOMIC]; },
   cpp_if: b => `if (${jv(b, 'COND', O.NONE)}) {\n${J.statementToCode(b, 'DO')}}\n`,
   cpp_if_else: b => `if (${jv(b, 'COND', O.NONE)}) {\n${J.statementToCode(b, 'DO')}} else {\n${J.statementToCode(b, 'ELSE')}}\n`,
   cpp_compare: b => { const op = f(b, 'OP'), ord = relOrd(op); return [jsBin(jv(b, 'A', ord + 0.5), op, jv(b, 'B', ord), ty(b, 'A'), ty(b, 'B')).js, O.ATOMIC]; },
@@ -1107,13 +1354,33 @@ const THEME_D = Blockly.Theme.defineTheme('vecDark', {name:'vecDark', base:Block
   fontStyle:{family:'sans-serif', size:10.5, weight:'normal'},
   componentStyles:{workspaceBackgroundColour:'#1a1d21', toolboxBackgroundColour:'#262a30', toolboxForegroundColour:'#e7e9ec', flyoutBackgroundColour:'#23272d', flyoutForegroundColour:'#cfd3d8', flyoutOpacity:1, scrollbarColour:'#555b64', insertionMarkerColour:'#ffffff', cursorColour:'#d0d0d0'}});
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : darkQ.matches; };
+/* Bigger blocks for the lab PCs (was 0.576). 積木放大，較易拖拉。 */
+const SCALE = 0.78, SCALE_PROJ = 0.95;
 const ws = Blockly.inject('blocklyDiv', {
-  toolbox:TOOLBOX, renderer:'zelos', media:'https://cdn.jsdelivr.net/npm/blockly@11.2.1/media/', theme:isDark() ? THEME_D : THEME_L, trashcan:true,
-  zoom:{controls:true, wheel:false, startScale:0.576, maxScale:2, minScale:0.4, scaleSpeed:1.15},
+  toolbox:toolboxFor(1, false), renderer:'zelos', media:'https://cdn.jsdelivr.net/npm/blockly@11.2.1/media/', theme:isDark() ? THEME_D : THEME_L, trashcan:true,
+  zoom:{controls:true, wheel:false, startScale:SCALE, maxScale:2, minScale:0.4, scaleSpeed:1.15},
   move:{scrollbars:true, drag:true, wheel:true}, grid:{spacing:24, length:2, colour:isDark() ? '#2a2e34' : '#e4dfd4', snap:false}
 });
-darkQ.addEventListener('change', () => ws.setTheme(isDark() ? THEME_D : THEME_L));
+darkQ.addEventListener('change', () => { ws.setTheme(isDark() ? THEME_D : THEME_L); themeBtn(); });
 new ResizeObserver(() => Blockly.svgResize(ws)).observe(document.getElementById('blocklyDiv'));
+/* ☀️ / 🌙 manual theme (re-uses the CSS theme variables; saved in localStorage). 手動深淺色。 */
+function themeBtn(){ const b = document.getElementById('bTheme'); if (b) { b.textContent = isDark() ? '☀️' : '🌙'; b.title = isDark() ? 'Light theme 淺色' : 'Dark theme 深色'; } }
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('vecBlockly_theme', t); } catch(e){}
+  ws.setTheme(isDark() ? THEME_D : THEME_L); themeBtn();
+  if (typeof mmInit === 'function') { mmInit(); fcLast = ''; renderFlow(); }
+}
+document.getElementById('bTheme').onclick = () => setTheme(isDark() ? 'light' : 'dark');
+themeBtn();
+/* Toolbox follows the chapter; "show all" is remembered per account. 工具箱跟章節；「全部積木」按帳戶記住。 */
+let ALLB = false, tbKey = '';
+function applyToolbox(){
+  const unit = unitOf(cur), k = unit + '|' + (unit < 4 && ALLB);
+  if (k === tbKey) return;
+  tbKey = k; ws.updateToolbox(toolboxFor(unit, ALLB));
+}
+ws.registerButtonCallback('toggleAll', () => setTimeout(() => { ALLB = !ALLB; metaSet({allBlocks:ALLB}); applyToolbox(); }, 0));
 
 const $ = id => document.getElementById(id);
 let cur = 0, lineMap = {}, codeLines = [], traceData = null, tPos = 0, playTimer = null, loading = false;
@@ -1126,8 +1393,36 @@ let PREVIEW = (() => { try { return sessionStorage.getItem('vecBlockly_preview')
 const TEACH = () => REAL_TEACH() && !PREVIEW;
 const taskId = i => EX[i].kind === 'cw' ? EX[i].id : 'EX ' + EX[i].id;
 const canSave = i => EX[i].kind === 'cw' || TEACH();
-const keyOf = i => canSave(i) && USER ? `vecBlockly_${USER.sid}_${taskId(i)}` : 'vecBlockly_' + EX[i].id;
+/* Students' Example blocks are now kept per account too (old shared key is read once as a fallback).
+   Teacher "Student view" keeps using the old shared key, so the teacher's prepared Examples are untouched.
+   例題積木亦按帳戶分開；老師「學生畫面」仍用舊的共用鍵，不影響備課版。 */
+const LEGACY = i => 'vecBlockly_' + EX[i].id;
+const keyOf = i => USER && (canSave(i) || !REAL_TEACH()) ? `vecBlockly_${USER.sid}_${taskId(i)}` : LEGACY(i);
 const getMain = () => ws.getTopBlocks(true).find(b => b.type === 'cpp_main');
+const idxOf = t => EX.findIndex((e, i) => taskId(i) === t);
+/* Per-account game data: stars, hints opened, puzzle, quiz, tour, last task. 每個帳戶的星數、錦囊、拼圖、先猜、導覽、上次題目。 */
+const metaKey = () => USER ? `vecBlockly_${USER.sid}_meta` : '';
+function metaAll(){ let m = null; try { m = JSON.parse(store.get(metaKey()) || 'null'); } catch(e){} m = m && typeof m === 'object' ? m : {}; m.tasks = m.tasks || {}; return m; }
+function metaSet(patch){ if (!USER) return; const m = metaAll(); Object.assign(m, patch); store.set(metaKey(), JSON.stringify(m)); }
+function tmeta(i){ return metaAll().tasks[taskId(i)] || {}; }
+function tmetaSet(i, patch){ if (!USER) return; const m = metaAll(), t = taskId(i); m.tasks[t] = Object.assign(m.tasks[t] || {}, patch); store.set(metaKey(), JSON.stringify(m)); }
+function passedOf(i){ const s = SAVED[taskId(i)]; return !!(tmeta(i).pass || (s && +s.total > 0 && +s.passed === +s.total)); }
+function starsOf(i){
+  if (!passedOf(i)) return 0;
+  const m = tmeta(i), e = EX[i];
+  let n = m.clean === false ? 1 : 2;
+  const third = (e.predictQuiz || e.parsons) ? (m.predict === 'ok' || !!m.parsons) : (m.hint || 0) < 3;
+  if (n === 2 && third) n = 3;
+  return n;
+}
+const starTxt = n => '⭐'.repeat(n) + '☆'.repeat(3 - n);
+function statusOf(i){
+  if (passedOf(i)) {
+    if (EX[i].kind === 'cw') { const s = SAVED[taskId(i)]; if (!s || +s.passed !== +s.total) return 'doing'; }
+    return 'done';
+  }
+  return store.get(keyOf(i)) ? 'doing' : 'todo';
+}
 
 function loadBody(body){
   loading = true;
@@ -1139,57 +1434,95 @@ function loadBody(body){
 const wsJSON = () => JSON.stringify(Blockly.serialization.workspaces.save(ws));
 function save(){ store.set(keyOf(cur), wsJSON()); store.set(keyOf(cur) + '_t', String(Date.now())); saveStatus(); }
 function selectEx(i){
+  if (!EX[i]) i = 0;
   if (i !== cur) setTimeout(wbSwitch, 0);
   if (traceData) stopTrace();
+  cancelAuto(); hideClear();
   cur = i;
-  [...$('exTabs').children].forEach(b => b.classList.toggle('on', +b.dataset.i === i));
-  $('cwSel').value = EX[i].kind === 'cw' ? String(i) : ''; $('cwSel').classList.toggle('on', EX[i].kind === 'cw');
+  renderPills();
+  applyToolbox();
   renderProblem();
-  const s = store.get(keyOf(i)) || (TEACH() && EX[i].kind !== 'cw' ? store.get('vecBlockly_' + EX[i].id) : null);
+  const s = store.get(keyOf(i)) || (EX[i].kind !== 'cw' && keyOf(i) !== LEGACY(i) ? store.get(LEGACY(i)) : null);
   let ok = false;
   if (s) { try { loading = true; ws.clear(); Blockly.serialization.workspaces.load(JSON.parse(s), ws); ok = !!getMain(); } catch(e){ ok = false; } loading = false; }
-  if (!ok) loadBody(starter()); else refresh();
+  if (!ok) loadBody(starterFor(i)); else refresh();
   $('bSave').hidden = !canSave(i);
   $('bSave').title = TEACH() ? 'Save to the teacher account (all tasks) / 儲存到老師帳戶（所有題目）' : 'Save to your account / 儲存到你的帳戶';
   setInput(0);
   $('out').textContent = ''; $('runMsg').innerHTML = ''; $('testRes').innerHTML = '';
+  setupParsons();
+  document.title = `${taskLabel(i)} · C++ Blockly Lab · ${UNIT_TXT[unitOf(i)]}`;
+  if (USER && !SWEEP) metaSet({last:taskId(i)});
   saveStatus();
+}
+const taskLabel = i => EX[i].kind === 'cw' ? 'CW ' + EX[i].id.slice(3) : 'Example ' + EX[i].id;
+/* Chapter pills in the header (replace the old ClassWork drop-down). 頁首章節膠囊（取代舊下拉選單）。 */
+function renderPills(){
+  const u = unitOf(cur);
+  $('unitName').innerHTML = UNITS[u];
+  $('exTabs').innerHTML = EX.map((e, i) => unitOf(i) !== u ? '' :
+    `<button data-i="${i}" class="st-${statusOf(i)}${e.boss ? ' boss' : ''}${i === cur ? ' on' : ''}" title="${taskLabel(i)} · ${e.title} ${e.zh}">${e.kind === 'cw' ? e.id.slice(3) : '例 ' + e.id}${e.boss ? ' 👑' : ''} <small>${e.zh}</small></button>`).join('');
+  const done = EX.filter((e, i) => statusOf(i) === 'done').length;
+  $('qCount').textContent = `${done}/${EX.length}`;
+  $('qBar').style.width = (EX.length ? 100 * done / EX.length : 0) + '%';
+  const on = $('exTabs').querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({block:'nearest', inline:'nearest'});
 }
 function confirmReplace(){ return ws.getAllBlocks(false).length <= 3 || confirm('Replace your current blocks? / 取代目前的積木？'); }
 
 /* ================= Problem panel ================= */
 const teacherNote = () => !TEACH() ? '' : `<div class="tnote"><b>👩‍🏫 Teacher view 老師檢視</b><br>All ${EX[cur].tests.length} tests are shown in Run &amp; Test (students only see the Sample). 「執行測試」顯示全部測試資料（學生只見範例）。<br>Press 💾 Save to keep your prepared blocks in the cloud; open them on any computer after login. / 按「儲存」把備課積木存到雲端，任何電腦登入後都能打開。</div>`;
 function renderProblem(){
-  const e = EX[cur], t = e.tests[0];
-  if (e.kind === 'cw') {
-    $('problem').innerHTML = `
-    <div class="lvl">ClassWork ${e.id.slice(3)} · ${e.lvl} · From 對應 ${e.from}</div>
-    <h2>${e.title} <span class="zh" style="font-size:12px">${e.zh}</span></h2>
-    <h3>Problem 題目</h3><p>${e.en}</p><p class="zh">${e.zhs}</p>
+  const e = EX[cur], t = e.tests[0], m = tmeta(cur), st = starsOf(cur), cw = e.kind === 'cw';
+  const hidden = e.tests.length - 1;
+  const sample = `<h3>Sample 範例</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="hint">Input 輸入</span><pre>${t[0] === '' ? '<span class="hint">(no input 無輸入)</span>' : t[0]}</pre></div><div><span class="hint">Output 輸出</span><pre>${t[1]}</pre></div></div>`;
+  const ban = (e.forbid || []).length ? `<div class="msg warn">🚫 Not allowed in this task 本題禁用：${e.forbid.map(k => FORBID_TXT[k]).join('、')}</div>` : '';
+  /* 🔮 guess first, check later: the first answer counts for ⭐3. 先猜後驗：第一次作答計第 3 粒星。 */
+  let quiz = '';
+  if (e.predictQuiz) {
+    const q = e.predictQuiz, ans = m.predictPick;
+    const opts = q.options.map((o, k) => `<button class="opt${ans === undefined ? '' : k === q.answer ? ' right' : k === ans ? ' wrong' : ''}" data-k="${k}"${ans === undefined ? '' : ' disabled'}>${String.fromCharCode(65 + k)}. ${o}</button>`).join('');
+    const fb = ans === undefined ? '' : `<div class="msg ${ans === q.answer ? 'ok' : 'warn'}">${ans === q.answer ? '✓ Correct! ⭐3 unlocked 答對！解鎖第 3 粒星。' : '✗ Not this time 今次猜錯。'} ${q.explain}<br><span class="hint">Check it in 🎬 Trace. / 用「逐步動畫」驗證。</span></div>`;
+    quiz = `<div class="boxc quiz" id="quiz"><div class="bh">🔮 Guess first 先猜後驗 <span class="hint">${ans === undefined ? 'first try counts 第一次作答計分' : ans === e.predictQuiz.answer ? '⭐ +1' : 'answered 已作答'}</span></div><p>${q.q}</p>${opts}${fb}</div>`;
+  } else if (e.predict) {
+    quiz = `<div class="predict"><b>Predict 先猜：</b>${e.predict}<br><span class="hint">Check it in Trace. / 用「逐步追蹤」驗證。</span></div>`;
+  }
+  /* 💡 three folded hint layers + 🔦 spotlight. 三層漸進錦囊＋指路。 */
+  const hs = (e.hints && e.hints.length ? e.hints : [e.hint]).filter(Boolean), open = Math.min(m.hint || 0, hs.length);
+  const hints = !hs.length ? '' : `<div class="boxc" id="hintBox"><div class="bh">💡 Hints 錦囊 <span class="hint">${open} / ${hs.length} opened 已打開</span></div>
+    ${hs.slice(0, open).map((h, k) => `<div class="hlayer"><b class="n">${k + 1}</b>${h}</div>`).join('') || '<p class="hint">Try first; open one layer at a time. 先試試，每次只打開一層。</p>'}
+    <div class="hbtns">${open < hs.length ? `<button class="btn" id="hNext">💡 Open layer ${open + 1} 打開第 ${open + 1} 層</button>` : ''}<button class="btn" id="hSpot" title="Spotlight the toolbox category to use / 聚光燈指出要用的積木分類">🔦 Show me 指路</button></div>
+    ${hs.length >= 3 && open < 3 && !e.predictQuiz && !e.parsons ? '<p class="hint">⭐⭐⭐: clear it without layer 3 不看第 3 層通關可得三星</p>' : ''}</div>`;
+  const stars = `<span class="stars" title="⭐ pass · ⭐⭐ clean · ⭐⭐⭐ 🔮 / 🧩 / no layer-3 hint">${starTxt(st)}</span>`;
+  const head = `<div class="topline"><div class="lvl">${cw ? `ClassWork ${e.id.slice(3)} · ${e.lvl}${e.from ? ' · From 對應 ' + e.from : ''}` : `Example ${e.id} · ${e.lvl}`}${e.boss ? ' · 👑 Boss' : ''}</div>${stars}</div>
+    <h2>${e.title} <span class="zh" style="font-size:12px">${e.zh}</span></h2>${e.story ? `<div class="story">${e.story}</div>` : ''}
+    <h3>Problem 題目</h3><p>${e.en}</p><p class="zh">${e.zhs}</p>${ban}
     <h3>Input 輸入</h3><p>${e.inF}</p>
     <h3>Output 輸出</h3><p>${e.outF}</p>
-    <h3>Constraints 限制</h3><p class="mono" style="font-size:10.5px">${e.cons}</p>
-    <h3>Sample 範例</h3>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="hint">Input</span><pre>${t[0]}</pre></div><div><span class="hint">Output</span><pre>${t[1]}</pre></div></div>
-    <div class="predict"><b>Test all 全部測試：</b>Sample + ${e.tests.length - 1} hidden tests 隱藏測試。<br><span class="hint">Think about edge cases: N = 1, negatives, zeros. / 想想邊界情況：N = 1、負數、0。</span></div>
-    <h3>Hint 提示</h3><p>${e.hint}</p>
-    <h3>Submit 提交</h3><p>Log in, then press <b>💾 Save 儲存</b>. Save again after every change. / 登入後按「儲存」；每次修改後再儲存。</p>${teacherNote()}`;
+    <h3>Constraints 限制</h3><p class="mono" style="font-size:10.5px">${e.cons}</p>${sample}`;
+  if (cw) {
+    $('problem').innerHTML = `${head}
+    <div class="predict"><b>Test all 全部測試：</b>${hidden ? `Sample + ${hidden} hidden tests 隱藏測試。<br><span class="hint">Think about edge cases: N = 1, negatives, zeros. / 想想邊界情況：N = 1、負數、0。</span>` : 'Sample only 只有範例（no input 無需輸入）.'}</div>
+    ${quiz}${hints}
+    <h3>Submit 提交</h3><p>Log in, then press <b>💾 Save 儲存</b>. All tests pass → it saves by itself. Save again after every change. / 登入後按「儲存」；全部通過會自動儲存；每次修改後再儲存。</p>${teacherNote()}`;
+  } else {
+    $('problem').innerHTML = `${head}${quiz}${hints}
+    ${e.mistakes ? `<details><summary>⚠️ Common mistakes 常見錯誤</summary><ul>${e.mistakes.map(x => `<li>${x}</li>`).join('')}</ul></details>` : ''}
+    ${e.tries ? `<details><summary>🧪 Try 試一試</summary><ul>${e.tries.map(x => `<li>${x}</li>`).join('')}</ul></details>` : ''}${teacherNote()}`;
+  }
+}
+$('problem').addEventListener('click', e => {
+  const o = e.target.closest('#quiz button.opt');
+  if (o && !o.disabled && USER) {
+    const k = +o.dataset.k, q = EX[cur].predictQuiz;
+    tmetaSet(cur, {predictPick:k, predict:k === q.answer ? 'ok' : 'no'});
+    renderProblem(); renderPills();
+    if (k !== q.answer) { const qz = $('quiz'); if (qz) shake(qz); }
     return;
   }
-  $('problem').innerHTML = `
-    <div class="lvl">Example ${e.id} · ${e.lvl}</div>
-    <h2>${e.title} <span class="zh" style="font-size:12px">${e.zh}</span></h2>
-    <h3>Problem 題目</h3><p>${e.en}</p><p class="zh">${e.zhs}</p>
-    <h3>Input 輸入</h3><p>${e.inF}</p>
-    <h3>Output 輸出</h3><p>${e.outF}</p>
-    <h3>Constraints 限制</h3><p class="mono" style="font-size:10.5px">${e.cons}</p>
-    <h3>Sample 範例</h3>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="hint">Input</span><pre>${t[0]}</pre></div><div><span class="hint">Output</span><pre>${t[1]}</pre></div></div>
-    <div class="predict"><b>Predict 先猜：</b>${e.predict}<br><span class="hint">Check it in Trace. / 用「逐步追蹤」驗證。</span></div>
-    <h3>Hint 提示</h3><p>${e.hint}</p>
-    <h3>Common mistakes 常見錯誤</h3><ul>${e.mistakes.map(m => `<li>${m}</li>`).join('')}</ul>
-    <h3>Try 試一試</h3><ul>${e.tries.map(m => `<li>${m}</li>`).join('')}</ul>${teacherNote()}`;
-}
+  if (e.target.closest('#hNext')) { tmetaSet(cur, {hint:(tmeta(cur).hint || 0) + 1}); renderProblem(); return; }
+  if (e.target.closest('#hSpot')) spotlight();
+});
 const hideTests = () => EX[cur].kind === 'cw' && !TEACH();
 function setInput(k){
   $('inp').value = EX[cur].tests[k][0];
@@ -1200,7 +1533,7 @@ function setInput(k){
 function esc(s){ return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function hl(s){
   if (/^\s*#/.test(s)) return `<span class="t-pre">${esc(s)}</span>`;
-  const re = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\/\/.*$)|\b(\d+(?:\.\d+)?)\b|\b(int|double|for|while|if|else|return|using|namespace|vector)\b|\b(cin|cout|fixed|setprecision|sort|push_back|size|empty|begin|end|std)\b|(___)/g;
+  const re = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\/\/.*$)|\b(\d+(?:\.\d+)?)\b|\b(int|double|bool|string|char|auto|void|const|for|while|if|else|break|continue|return|using|namespace|vector|true|false)\b|\b(cin|cout|endl|fixed|setprecision|sort|reverse|push_back|pop_back|size|empty|begin|end|rbegin|rend|back|front|insert|erase|clear|max|min|abs|sqrt|count|max_element|min_element|std)\b|(___)/g;
   let out = '', last = 0, m;
   while ((m = re.exec(s))) {
     out += esc(s.slice(last, m.index));
@@ -1287,7 +1620,7 @@ function compile(){
   } catch(e){ if (e.blockId) flagBlock(e.blockId); throw e; }
 }
 const RT_NAMES = {__has:1, __cin:1,__out:1, __step:1, __tick:1, __ix:1, __idiv:1, __imod:1, __missing:1, __vec:1, __push:1, __len:1, __sort:1, __reverse:1,
-  __g:1, __conv:1, __err:1, __end:1, __mm:1, __count:1, __pop_back:1, __clear:1, __insert:1, __erase:1};
+  __g:1, __conv:1, __err:1, __end:1, __mm:1, __count:1, __pop_back:1, __clear:1, __insert:1, __erase:1, __uninit:1, __init:1};
 function fmt(v){
   if (typeof v === 'boolean') return v ? '1' : '0';
   if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(+v.toPrecision(6));
@@ -1297,7 +1630,7 @@ function fmt(v){
 function execute(prog, input, record){
   const tok = input.split(/\s+/).filter(Boolean);
   let p = 0, out = '', ticks = 0, lastId = null, fixedOn = false, prec = 6;
-  const trace = [];
+  const trace = [], garbage = new Set();
   const E = msg => new RunErr(msg, lastId);
   const isVec = (a, n) => { if (!Array.isArray(a)) throw E(`'${n}' is not a vector. / ${n} 不是 vector。`); };
   const nonEmpty = (a, n, what) => { isVec(a, n); if (!a.length) throw E(`${what} on an empty vector '${n}' — there is no element. / 空 vector 沒有元素。`); };
@@ -1323,7 +1656,9 @@ function execute(prog, input, record){
     },
     __step(id, gs){ if (id !== '__end') lastId = id; if (!record || trace.length >= 3000) return;
       const vars = {}; prog.names.forEach((n, k) => { try { const v = gs[k](); if (v !== undefined) vars[n] = Array.isArray(v) ? v.slice() : v; } catch(e){} });
-      trace.push({id, vars, out:out.length}); },
+      trace.push({id, vars, out:out.length, garbage:[...garbage]}); },
+    __uninit(ns){ ns.forEach(n => garbage.add(n)); },
+    __init(n){ garbage.delete(n); },
     __tick(){ if (++ticks > 2000000) throw E('Too many steps — possible infinite loop. / 可能是無限迴圈。'); },
     __ix(a, i, n){ isVec(a, n);
       if (!Number.isInteger(i) || i < 0 || i >= a.length) throw E(`Out of range: ${n}[${i}], but ${n}.size() is ${a.length} (${a.length ? `valid index 0–${a.length - 1}` : 'the vector is empty / vector 是空的'}). / 索引越界。`); return i; },
@@ -1370,39 +1705,232 @@ function judge(got, exp){
   return ['fail', '✗ Wrong 錯誤'];
 }
 
+/* ================= Banned blocks 禁用積木 (checked before Run / Test all / Save) ================= */
+const FORBID_TXT = {sort:'<code>sort( )</code>', reverse:'<code>reverse( )</code>', maxmin:'<code>max( )</code> / <code>min( )</code>'};
+function forbidHit(i){
+  const e = EX[i === undefined ? cur : i], rules = e.forbid || [], main = getMain();
+  if (!rules.length || !main) return null;
+  for (const b of main.getDescendants(false)) {
+    let k = null;
+    if (b.type === 'cpp_sort') k = f(b, 'FN') === 'reverse' ? 'reverse' : 'sort';
+    else if (b.type === 'cpp_sort_desc') k = 'sort';
+    else if (b.type === 'cpp_func2' || b.type === 'cpp_vec_minmax') k = 'maxmin';
+    else if (b.type === 'cpp_expr' && /\b(max|min)\s*\(/.test(f(b, 'TEXT'))) k = 'maxmin';
+    if (k && rules.includes(k)) return {k, id:b.id};
+  }
+  return null;
+}
+const forbidMsg = h => `🚫 This task does not allow ${FORBID_TXT[h.k]}. Remove that block (it is selected) and compare the values yourself. / 本題不可使用 ${FORBID_TXT[h.k]}：請刪除已選取的積木，改為自己逐個比較。`;
+/* ================= Diff + plain-language diagnosis 紅綠差異比對＋白話診斷 ================= */
+const toks = s => String(s).trim().split(/\s+/).filter(Boolean);
+function tokHTML(text, other, cls){
+  let k = 0;
+  return text.split(/(\s+)/).map(part => {
+    if (part === '') return '';
+    if (/^\s+$/.test(part)) return esc(part.replace(/ /g, '␣'));
+    const same = other[k] !== undefined && other[k].toLowerCase() === part.toLowerCase(); k++;
+    return same ? esc(part) : `<span class="${cls}">${esc(part)}</span>`;
+  }).join('');
+}
+function diffBlock(exp, got){
+  const gotH = toks(got).length ? tokHTML(got, toks(exp), 'd-bad') : '<span class="d-bad">(nothing 沒有輸出)</span>';
+  return `<div class="diff"><div><span class="hint">Expected 預期（green 綠 = should be 應該是）</span><pre>${tokHTML(exp, toks(got), 'd-good')}</pre></div><div><span class="hint">Yours 你的（red 紅 = different 不同）</span><pre>${gotH}</pre></div></div>`;
+}
+function diagnose(exp, got){
+  const te = toks(exp), tg = toks(got), out = [], isNum = s => /^-?\d+(\.\d+)?$/.test(s);
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  if (!tg.length) out.push('No output — is there a <code>cout</code>, and is it attached inside <code>int main()</code>? / 沒有輸出：有沒有 cout？是否接上 int main()？');
+  else {
+    if (te.some(x => /^-?\d+\.\d+$/.test(x)) && !tg.some(x => /\./.test(x)) && tg.some(x => /^-?\d+$/.test(x)))
+      out.push('Decimals expected (like 2.50) but you printed whole numbers — use <code>fixed &lt;&lt; setprecision(2)</code>, and <code>double( )</code> before dividing / for an int. / 預期有小數：用 fixed &lt;&lt; setprecision(2)，整數要先 double( )。');
+    else if (te.some(x => /^-?\d+\.\d\d$/.test(x)) && tg.some(x => /^-?\d+\.\d+$/.test(x) && !/^-?\d+\.\d\d$/.test(x)))
+      out.push('Wrong number of decimal places — check <code>fixed</code> and <code>setprecision(2)</code>. / 小數位數不對：檢查 fixed 及 setprecision(2)。');
+    if (tg.some(x => isNum(x) && Math.abs(+x) >= 10000) && !te.some(x => isNum(x) && Math.abs(+x) >= 10000))
+      out.push('A strange big number — a variable may have no starting value (<code>int sum;</code> → <code>int sum = 0;</code>). Look for ⚠️ in 🎬 Trace. / 出現奇怪的大數：可能有變數未設初值，用逐步動畫找 ⚠️。');
+    const prefix = (a, b) => a.every((x, i) => same(x, b[i]));
+    if (tg.length === te.length + 1 && prefix(te, tg)) out.push('One extra value at the end — loop end <code>&lt;=</code> or <code>&lt;</code>? / 尾部多了一個：迴圈終點用 &lt;= 還是 &lt;？');
+    else if (tg.length + 1 === te.length && prefix(tg, te)) out.push('One value missing at the end — loop end <code>&lt;</code> or <code>&lt;=</code>? / 尾部少了一個：迴圈終點用 &lt; 還是 &lt;=？');
+    else if (tg.length === te.length + 1 && prefix(te, tg.slice(1))) out.push('One extra value at the start — does the loop start at 0 instead of 1? / 開頭多了一個：迴圈起點是 0 還是 1？');
+    else if (te.length && tg.length >= te.length * 2) out.push('Much more output than expected — is a <code>cout</code> inside a loop when it should be after it? / 輸出太多：cout 是否放錯在迴圈內？');
+    else if (tg.length < te.length) out.push('Some values are missing. / 少了一些輸出。');
+    if (tg.length === te.length && tg.join(' ') !== te.join(' ') && [...tg].sort().join(' ') === [...te].sort().join(' ')) out.push('Right values, wrong order. / 數值對了，次序不同。');
+    if (tg.length === te.length && te.some((x, i) => !same(x, tg[i]) && /^[A-Za-z]+$/.test(x) && /^[A-Za-z]+$/.test(tg[i])))
+      out.push('A different word was printed — check the <code>if</code> condition (<code>%</code>, <code>==</code>, <code>&gt;</code> or <code>&gt;=</code>) and the spelling. / 印了另一個字：檢查 if 條件及拼字。');
+  }
+  if (!out.length) out.push('Compare the red and green parts. Run the Sample in 🎬 Trace to see where it goes wrong. / 比較紅綠部分，用逐步動畫找出錯處。');
+  return `<ul class="diag">${out.map(x => `<li>💡 ${x}</li>`).join('')}</ul>`;
+}
+/* Out-of-range picture 索引越界小圖解 */
+function oobHTML(err){
+  const m = /Out of range: (\w+)\[(-?\d+)\], but \w+\.size\(\) is (\d+)/.exec(err || ''); if (!m) return '';
+  const n = m[1], b = +m[2], s = +m[3], show = Math.min(s, 8);
+  let cells = '';
+  for (let i = 0; i < show; i++) cells += `<div class="cellw"><div class="cell">✓</div><span class="idx">${i}</span></div>`;
+  if (s > show) cells += `<div class="cellw"><div class="cell">…</div><span class="idx">${s - 1}</span></div>`;
+  const bad = `<div class="cellw"><span class="ptr">${esc(n)}[${b}]↓</span><div class="cell out">✗</div><span class="idx">${b}</span></div>`;
+  cells = b < 0 ? bad + cells : cells + bad;
+  return `<div class="hint">Picture 圖解：<b>${esc(n)}</b> has ${s} slot(s)${s ? ` (index 0–${s - 1})` : ''}, but the program asked for slot <b>${b}</b>. / ${esc(n)} 只有 ${s} 格${s ? `（索引 0 至 ${s - 1}）` : ''}，程式卻要第 ${b} 格。</div><div class="oob">${cells}</div>
+    <ul class="diag"><li>💡 Loop rule: <code>i &lt; v.size()</code>, not <code>i &lt;= v.size()</code>. A reverse loop starts at <code>v.size() - 1</code>. An empty vector has no slot 0. / 迴圈條件用 &lt; 不是 &lt;=；倒序由 size() - 1 開始；空 vector 沒有第 0 格。</li></ul>`;
+}
+const REDUCED = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shake(el){ if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
 $('bRun').onclick = () => {
   $('testRes').innerHTML = '';
+  const fh = forbidHit(); if (fh) { $('out').textContent = ''; $('runMsg').innerHTML = `<div class="msg warn">${forbidMsg(fh)}</div>`; flagBlock(fh.id); shake($('runMsg')); return; }
   let prog; try { prog = compile(); } catch(e){ $('runMsg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; $('out').textContent = ''; return; }
   const r = execute(prog, $('inp').value, false);
   $('out').textContent = showWS(r.out);
-  if (r.err) { $('runMsg').innerHTML = `<div class="msg err">Runtime error 執行錯誤：${esc(r.err)}</div>`; flagBlock(r.blockId); }
+  if (r.err) { $('runMsg').innerHTML = `<div class="msg err">Runtime error 執行錯誤：${esc(r.err)}</div>${oobHTML(r.err)}`; flagBlock(r.blockId); shake($('runMsg')); }
   else {
     const k = (hideTests() ? EX[cur].tests.slice(0, 1) : EX[cur].tests).findIndex(t => t[0].trim() === $('inp').value.trim());
-    if (k >= 0) { const [c, label] = judge(r.out, EX[cur].tests[k][1]); $('runMsg').innerHTML = `<div class="msg ${c === 'pass' ? 'ok' : c === 'pe' ? 'warn' : 'err'}">${label}</div>`; }
+    if (k >= 0) {
+      const exp = EX[cur].tests[k][1], [c, label] = judge(r.out, exp);
+      $('runMsg').innerHTML = `<div class="msg ${c === 'pass' ? 'ok' : 'err'}">${label}</div>` + (c === 'pass' ? '' : diffBlock(exp, r.out) + diagnose(exp, r.out));
+      if (c !== 'pass') shake($('runMsg'));
+    }
     else $('runMsg').innerHTML = `<div class="msg ok">Finished 程式結束</div>`;
   }
 };
+/* Test all: rows light up one by one (150 ms), then silent confetti + Stage Clear card. 逐行翻牌，全對放靜音彩帶。 */
+let revealT = [];
 $('bTest').onclick = () => {
+  revealT.forEach(clearTimeout); revealT = [];
   $('runMsg').innerHTML = ''; $('out').textContent = '';
-  let prog; try { prog = compile(); } catch(e){ $('runMsg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  const fh = forbidHit(); if (fh) { $('testRes').innerHTML = `<div class="msg warn">${forbidMsg(fh)}</div>`; flagBlock(fh.id); shake($('testRes')); return; }
+  let prog; try { prog = compile(); } catch(e){ $('runMsg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; $('testRes').innerHTML = ''; return; }
   let passed = 0;
-  const hide = hideTests(), H = '<span class="hint">hidden 隱藏</span>';
-  const rows = EX[cur].tests.map(([inp, exp], k) => {
+  const tests = EX[cur].tests, hide = hideTests(), H = '<span class="hint">hidden 隱藏</span>', res = [];
+  const rows = tests.map(([inp, exp], k) => {
     const r = execute(prog, inp, false);
-    let c, label;
-    if (r.err) { c = 'fail'; label = '✗ ' + (hide && k ? 'Runtime error 執行錯誤' : esc(r.err)); } else { [c, label] = judge(r.out, exp); }
+    let c, label, extra = '';
+    if (r.err) { c = 'fail'; label = '✗ ' + (hide && k ? 'Runtime error 執行錯誤' : esc(r.err)); if (!(hide && k)) extra = oobHTML(r.err); }
+    else { [c, label] = judge(r.out, exp); if (c !== 'pass' && !(hide && k)) extra = diffBlock(exp, r.out) + diagnose(exp, r.out); }
     if (c === 'pass') passed++;
-    if (hide && k) return `<tr><td>Hidden ${k}</td><td>${H}</td><td>${H}</td><td>${H}</td><td class="${c}">${label}</td></tr>`;
-    return `<tr><td>${k ? 'Test ' + (k + 1) : 'Sample'}</td><td><pre>${esc(inp)}</pre></td><td><pre>${esc(showWS(exp))}</pre></td><td><pre>${esc(showWS(r.out))}</pre></td><td class="${c}">${label}</td></tr>`;
+    res.push([c, label]);
+    const dr = extra ? `<tr class="diffrow" data-k="${k}" hidden><td colspan="5">${extra}</td></tr>` : '';
+    if (hide && k) return `<tr class="wait" data-k="${k}"><td>Hidden ${k}</td><td>${H}</td><td>${H}</td><td>${H}</td><td>…</td></tr>${dr}`;
+    return `<tr class="wait" data-k="${k}"><td>${k ? 'Test ' + (k + 1) : 'Sample'}</td><td><pre>${inp === '' ? '<span class="hint">(none 無)</span>' : esc(inp)}</pre></td><td><pre>${esc(showWS(exp))}</pre></td><td><pre>${esc(showWS(r.out))}</pre></td><td>…</td></tr>${dr}`;
   }).join('');
-  const all = passed === EX[cur].tests.length;
-  $('testRes').innerHTML = `<div class="msg ${all ? 'ok' : 'warn'}">${passed} / ${EX[cur].tests.length} passed 通過${all ? ' — well done 完成！' : ''}</div>
-    <table class="res"><tr><th>#</th><th>Input</th><th>Expected 預期</th><th>Yours 你的</th><th>Result</th></tr>${rows}</table>`;
+  const n = tests.length, all = passed === n;
+  $('testRes').innerHTML = `<div class="msg warn" id="tSum">Testing… 測試中</div>
+    <table class="res" id="tTable"><tr><th>#</th><th>Input</th><th>Expected 預期</th><th>Yours 你的</th><th>Result</th></tr>${rows}</table>`;
+  const step = REDUCED() ? 0 : 150;
+  const reveal = k => {
+    const tr = $('tTable').querySelector(`tr.wait[data-k="${k}"]`); if (!tr) return;
+    const [c, label] = res[k], cell = tr.lastElementChild;
+    tr.classList.remove('wait'); tr.classList.add('flip'); cell.className = c; cell.innerHTML = label;
+    const d = $('tTable').querySelector(`tr.diffrow[data-k="${k}"]`); if (d) d.hidden = false;
+  };
+  const finish = () => {
+    const s = $('tSum'); if (!s) return;
+    s.className = 'msg ' + (all ? 'ok' : 'warn');
+    s.innerHTML = `${passed} / ${n} passed 通過${all ? ' — well done 完成！🎉' : ''}`;
+    if (all) onAllPass(); else shake($('tTable'));
+  };
+  if (!step) { res.forEach((_, k) => reveal(k)); finish(); }
+  else { res.forEach((_, k) => revealT.push(setTimeout(() => reveal(k), step * (k + 1)))); revealT.push(setTimeout(finish, step * (n + 1))); }
 };
 $('inChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('inp').value = EX[cur].tests[+b.dataset.k][0]; } });
 
+/* ================= Silent celebration + Stage Clear + auto-save 靜音慶祝、過關卡、防撞車自動儲存 ================= */
+let lastConfetti = 0, ccTimer = null, ccIdx = -1, autoT = null, savingP = null;
+function confettiBurst(small){
+  if (typeof window.confetti !== 'function' || REDUCED()) return;     // no library / reduced motion → no confetti
+  const now = Date.now(); if (now - lastConfetti < 8000) return;        // 8 s cool-down 冷卻
+  lastConfetti = now;
+  const end = now + (small ? 600 : 1500), cnt = small ? 2 : 4;
+  (function frame(){
+    window.confetti({particleCount:cnt, angle:60, spread:60, origin:{x:0, y:0.75}, zIndex:90, disableForReducedMotion:true});
+    window.confetti({particleCount:cnt, angle:120, spread:60, origin:{x:1, y:0.75}, zIndex:90, disableForReducedMotion:true});
+    if (Date.now() < end) requestAnimationFrame(frame);
+  })();
+}
+function onAllPass(){
+  const i = cur, loose = ws.getTopBlocks(false).filter(b => b.type !== 'cpp_main').length;
+  tmetaSet(i, {pass:true, clean:loose === 0});
+  renderPills(); renderProblem();
+  scheduleAuto(i);
+  confettiBurst(false);
+  clearTimeout(ccTimer); ccTimer = setTimeout(() => showClear(i), REDUCED() ? 0 : 1500);
+}
+function needSave(i){ if (!USER || !canSave(i)) return false; const s = SAVED[taskId(i)]; return !s || s.blocks !== wsJSON(); }
+function cancelAuto(){ clearTimeout(autoT); autoT = null; }
+/* Full marks → save by itself after a random 0.5–2 s, so 30 students do not hit the server in the same second. 隨機延遲，避免全班同秒儲存。 */
+function scheduleAuto(i){
+  cancelAuto(); if (!needSave(i)) return;
+  autoT = setTimeout(() => { autoT = null; if (cur === i && needSave(i)) doSave(true); }, 500 + Math.random() * 1500);
+}
+function doSave(auto){
+  if (savingP) return savingP;
+  if (!USER) { openLogin(); return Promise.resolve(false); }
+  const i = cur; if (!canSave(i)) return Promise.resolve(false);
+  const task = taskId(i), blocks = wsJSON(), code = codeLines.join('\n') + '\n', total = EX[i].tests.length;
+  let passed = 0;
+  if (!forbidHit(i)) { try { const prog = compile(); EX[i].tests.forEach(([inp, exp]) => { const r = execute(prog, inp, false); if (!r.err && judge(r.out, exp)[0] === 'pass') passed++; }); } catch(e){ passed = 0; } }
+  const btn = $('bSave'); btn.disabled = true;
+  $('saveStat').textContent = auto ? 'Auto-saving… 自動儲存中' : 'Saving… 儲存中'; $('saveStat').className = 'hint';
+  savingP = (async () => {
+    try {
+      const r = await api('save', {token:USER.token, task, blocks, code, passed, total});
+      SAVED[task] = {blocks, passed, total, time:r.time};
+      store.set(keyOf(i) + '_t', String(new Date(r.time).getTime()));
+      if (passed === total) tmetaSet(i, {pass:true});
+      return true;
+    } catch(e){
+      if (cur === i) { $('saveStat').textContent = '✗ ' + e.message; $('saveStat').className = 'hint dirty'; }
+      return false;
+    } finally {
+      btn.disabled = false; savingP = null;
+      if (cur === i && !/^✗/.test($('saveStat').textContent)) saveStatus();
+      renderPills(); ccSaved();
+    }
+  })();
+  ccSaved();
+  return savingP;
+}
+$('bSave').onclick = () => { cancelAuto(); doSave(false); };
+function hideClear(){ clearTimeout(ccTimer); $('clearCard').hidden = true; }
+function ccSaved(){
+  if ($('clearCard').hidden || ccIdx < 0) return;
+  const i = ccIdx;
+  $('ccSaveMsg').textContent = !USER ? '' : !canSave(i) ? 'Examples are practice — no need to save. 例題是練習，毋須儲存。'
+    : savingP ? '⏳ Saving… 儲存中' : !needSave(i) ? '✓ Saved to your account 已儲存到你的帳戶' : '● Not saved yet 未儲存';
+}
+function showClear(i){
+  if (cur !== i) return;
+  ccIdx = i;
+  const nx = i + 1 < EX.length ? i + 1 : -1;
+  $('ccStars').textContent = starTxt(starsOf(i));
+  $('ccText').innerHTML = nx >= 0 ? `Next 下一關 ➜ <b>${taskLabel(nx)}</b> · ${EX[nx].title} ${EX[nx].zh}` : '🏁 Last task — amazing! 最後一關，你好犀利！';
+  $('ccSave').textContent = canSave(i) && USER ? '💾 Save & next 儲存並前往下一關 ➜' : nx >= 0 ? 'Next 前往下一關 ➜' : '🗺️ Map 關卡地圖';
+  const c = $('clearCard'); c.hidden = false; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  ccSaved(); $('ccSave').focus();
+}
+$('ccStay').onclick = hideClear;
+$('ccSave').onclick = async () => {
+  const i = ccIdx; if (i < 0) return hideClear();
+  if (canSave(i) && USER) {
+    cancelAuto(); $('ccSave').disabled = true;
+    if (savingP) await savingP;
+    let ok = true; if (needSave(i)) ok = await doSave(false);
+    $('ccSave').disabled = false;
+    if (!ok) { $('ccSaveMsg').textContent = '✗ ' + ($('saveStat').textContent.replace(/^✗\s*/, '') || 'Save failed 儲存失敗'); shake($('clearCard')); return; }
+  }
+  hideClear();
+  if (i + 1 < EX.length) selectEx(i + 1); else openMap();
+};
+
 /* ================= Trace ================= */
-function stopTrace(){ clearInterval(playTimer); playTimer = null; $('tPlay').textContent = '▶ Play'; traceData = null; ws.highlightBlock(null); flowMark(null, 'fc-cur', false); }
+function stopTrace(){ clearInterval(playTimer); playTimer = null; $('tPlay').textContent = '▶ Play'; traceData = null; ws.highlightBlock(null); flowMark(null, 'fc-cur', false); codeMark(null); }
+/* Trace highlights the matching C++ line too (4-way sync). 同步高亮 C++ 行。 */
+function codeMark(id){
+  const r = id && lineMap[id];
+  document.querySelectorAll('#code .ln.trace-cur').forEach(el => el.classList.remove('trace-cur'));
+  if (!r) return;
+  const el = document.querySelector(`#code .ln[data-i="${r[0]}"]`);
+  if (el) { el.classList.add('trace-cur'); const w = $('codeWrap'), top = el.offsetTop - w.offsetTop; if (top < w.scrollTop || top > w.scrollTop + w.clientHeight - 20) w.scrollTop = Math.max(0, top - w.clientHeight / 3); }
+}
 function invalidateTrace(){ stopTrace(); $('tMsg').innerHTML = `<div class="msg warn">Blocks changed — press Start again. / 積木已改動，請重新開始。</div>`; $('tNow').hidden = true; }
 $('tStart').onclick = () => {
   stopTrace(); $('tMsg').innerHTML = '';
@@ -1422,6 +1950,7 @@ function showStep(k){
   const end = s.id === '__end';
   ws.highlightBlock(end ? null : s.id);
   flowMark(end ? '__end' : s.id, 'fc-cur', true);
+  codeMark(end ? null : s.id);
   const b = !end && s.id && ws.getBlockById(s.id);
   let now = end ? 'Program finished. / 程式結束。' : b ? C.blockToCode(b, true) : '';
   if (Array.isArray(now)) now = now[0];
@@ -1430,7 +1959,8 @@ function showStep(k){
   $('tNow').innerHTML = `<span class="hint">Step ${tPos + 1} / ${traceData.steps.length}</span>\n` + (s.err ? `<span style="color:var(--bad)">Error 錯誤：${esc(s.err)}</span>\n` : '') + hl(now);
   const pv = prev ? prev.vars : {};
   const sc = Object.entries(s.vars).filter(([, v]) => !Array.isArray(v));
-  $('tVars').innerHTML = sc.length ? sc.map(([n, v]) => `<span class="var${prev && pv[n] !== v ? ' chg' : ''}"><b>${n}</b>${fmt(v)}</span>`).join('') : '<span class="hint">No variables yet / 尚未有變數</span>';
+  const gb = new Set(s.garbage || []);
+  $('tVars').innerHTML = sc.length ? sc.map(([n, v]) => `<span class="var${prev && pv[n] !== v ? ' chg' : ''}"${gb.has(n) ? ' title="No starting value: this is a leftover garbage number. / 未設初值：這是殘留的亂數。"' : ''}><b>${n}</b>${fmt(v)}${gb.has(n) ? '<span class="uninit">⚠️ 未設初值</span>' : ''}</span>`).join('') : '<span class="hint">No variables yet / 尚未有變數</span>';
   $('tVecs').innerHTML = Object.entries(s.vars).filter(([, v]) => Array.isArray(v)).map(([n, a]) => {
     const pa = Array.isArray(pv[n]) ? pv[n] : null;
     const ptrs = sc.filter(([vn, vv]) => traceData.loops.has(vn) && Number.isInteger(vv) && vv >= 0 && vv < a.length);
@@ -1452,14 +1982,44 @@ $('tPlay').onclick = () => {
   if (playTimer) { clearInterval(playTimer); playTimer = null; $('tPlay').textContent = '▶ Play'; return; }
   if (tPos >= traceData.steps.length - 1) showStep(0);
   $('tPlay').textContent = '❚❚ Pause';
-  playTimer = setInterval(() => { if (!traceData || tPos >= traceData.steps.length - 1) { clearInterval(playTimer); playTimer = null; $('tPlay').textContent = '▶ Play'; return; } showStep(tPos + 1); }, 700);
+  startPlay();
 };
+function startPlay(){
+  clearInterval(playTimer);
+  playTimer = setInterval(() => { if (!traceData || tPos >= traceData.steps.length - 1) { clearInterval(playTimer); playTimer = null; $('tPlay').textContent = '▶ Play'; return; } showStep(tPos + 1); }, +$('tSpeed').value || 700);
+}
+$('tSpeed').onchange = () => { if (playTimer) startPlay(); };
+/* Keys in Trace: ← → step, Space play / pause. 鍵盤控制。 */
+document.addEventListener('keydown', e => {
+  if ($('pane-trace').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.closest('input,textarea,select,[contenteditable="true"],.blocklyWidgetDiv,.blocklyHtmlInput,dialog') || t.isContentEditable)) return;
+  if (document.querySelector('dialog[open]') || !$('clearCard').hidden) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); $('tPrev').onclick(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); $('tNext').onclick(); }
+  else if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); $('tPlay').onclick(); }
+});
 document.querySelector('.ptabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('.ptabs button').forEach(x => x.classList.toggle('on', x === b));
-  $('pane-run').hidden = b.dataset.p !== 'run'; $('pane-trace').hidden = b.dataset.p !== 'trace';
-  if (b.dataset.p === 'run' && traceData) stopTrace();
+  showPane(b.dataset.p);
 });
+function showPane(p){
+  document.querySelectorAll('.ptabs button').forEach(x => x.classList.toggle('on', x.dataset.p === p));
+  $('pane-run').hidden = p !== 'run'; $('pane-trace').hidden = p !== 'trace'; $('pane-flow').hidden = p !== 'flow';
+  if (p === 'run' && traceData) stopTrace();
+  if (p === 'trace' && !traceData) $('tStart').onclick();     // auto-start at Step 1 切換即自動開始
+  if (p === 'flow') { fcLast = ''; renderFlow(); }
+}
+/* ⇥ 4 columns: the flowchart moves out of the tab into its own column (projector). 流程圖獨立第四欄。 */
+function setFour(on){
+  document.querySelector('.app').classList.toggle('four', on); $('bFour').classList.toggle('on', on);
+  (on ? $('flowCol') : $('pane-flow')).appendChild($('flowBox'));
+  store.set('vecBlockly_four', on ? '1' : '0');
+  if (on && !$('pane-flow').hidden) showPane('run');
+  fcLast = ''; renderFlow();
+}
+$('bFour').onclick = () => setFour(!document.querySelector('.app').classList.contains('four'));
 
 /* ================= Flowchart (Mermaid) ================= */
 let FC = {text:'', map:{}, rev:{}}, fcSeq = 0, fcLast = '';
@@ -1602,12 +2162,13 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--hh', docu
 function setProb(on){ document.querySelector('.app').classList.toggle('noprob', !on); $('bProb').classList.toggle('on', on); store.set('vecBlockly_prob', on ? '1' : '0'); }
 function setProj(on){
   document.documentElement.classList.toggle('proj', on); $('bProj').classList.toggle('on', on); store.set('vecBlockly_proj', on ? '1' : '0');
-  ws.setScale(on ? 0.8 : 0.576); mmInit(); fcLast = ''; renderFlow();
+  ws.setScale(on ? SCALE_PROJ : SCALE); mmInit(); fcLast = ''; renderFlow();
 }
 $('bProb').onclick = () => setProb(document.querySelector('.app').classList.contains('noprob'));
 $('bProj').onclick = () => setProj(!document.documentElement.classList.contains('proj'));
-{ const sp = store.get('vecBlockly_prob'); setProb(sp ? sp === '1' : window.innerWidth >= 1500); }
+{ const sp = store.get('vecBlockly_prob'); setProb(sp ? sp === '1' : window.innerWidth >= 1100); }   // 3 columns fit 1366×768 三欄適合電腦室螢幕
 if (store.get('vecBlockly_proj') === '1') setProj(true);
+setFour(store.get('vecBlockly_four') === '1');
 
 /* ================= Login + Save 登入及儲存 (Google Apps Script) ================= */
 /* Paste the Apps Script Web App URL here after deployment. 部署後把網址貼在這裡。 */
@@ -1666,6 +2227,7 @@ function setUser(u){
   applyRole();
   if (typeof wbReady !== 'undefined' && wbReady && wbOwner !== (u ? u.sid : '')) wbSave().then(wbLoad);
   if (!u) SAVED = {};
+  ALLB = u ? !!metaAll().allBlocks : false; tbKey = '';     // toolbox "show all" per account
 }
 /* Server copy wins only when it is newer than this browser's copy. 伺服器版本較新時才覆蓋本機。 */
 function mergeSaved(saved){
@@ -1707,31 +2269,18 @@ $('loginForm').onsubmit = async e => {
     setUser({token:r.token, sid:r.sid, cls:r.cls, no:r.no, name:r.name, exp:r.exp});
     mergeSaved(r.saved);
     $('loginDlg').close();
-    selectEx(cur);
+    selectEx(startIdx());
+    maybeTour();
   } catch(err){ lgMsg(err.message); }
   finally { $('lgGo').disabled = false; }
 };
 $('bLogin').onclick = () => {
   if (!USER) return openLogin();
   if (canSave(cur) && SAVED[taskId(cur)] && SAVED[taskId(cur)].blocks !== wsJSON() && !confirm('You have unsaved changes. Log out anyway? / 有未儲存的修改，仍要登出？')) return;
+  cancelAuto(); hideClear(); if ($('mapDlg').open) $('mapDlg').close();
   setUser(null); selectEx(cur); openLogin();
 };
-/* Run every test, then upload blocks + C++ + score. 先跑全部測試，再上傳積木、程式碼及分數。 */
-$('bSave').onclick = async () => {
-  if (!USER) return openLogin();
-  if (!canSave(cur)) return;
-  const task = taskId(cur), blocks = wsJSON(), code = codeLines.join('\n') + '\n';
-  let passed = 0;
-  try { const prog = compile(); EX[cur].tests.forEach(([inp, exp]) => { const r = execute(prog, inp, false); if (!r.err && judge(r.out, exp)[0] === 'pass') passed++; }); } catch(e){ passed = 0; }
-  const btn = $('bSave'); btn.disabled = true; $('saveStat').textContent = 'Saving… 儲存中'; $('saveStat').className = 'hint';
-  try {
-    const r = await api('save', {token:USER.token, task, blocks, code, passed, total:EX[cur].tests.length});
-    SAVED[task] = {blocks, passed, total:EX[cur].tests.length, time:r.time};
-    store.set(keyOf(cur) + '_t', String(new Date(r.time).getTime()));
-    saveStatus();
-  } catch(e){ $('saveStat').textContent = '✗ ' + e.message; $('saveStat').className = 'hint dirty'; }
-  finally { btn.disabled = false; }
-};
+/* 💾 Save = doSave() above: runs every test, then uploads blocks + C++ + score. 儲存：先跑全部測試，再上傳。 */
 /* ================= Teacher lesson prep 老師備課 ================= */
 function applyRole(){
   const t = REAL_TEACH();
@@ -1758,25 +2307,31 @@ function prepRows(){
     return `<tr data-i="${i}"><td>${k}</td><td>${e.title} <span class="hint">${e.zh}</span></td><td>${cloud}</td><td>${chk}</td></tr>`;
   };
   const head = '<tr><th>Task 題目</th><th>Title</th><th>Cloud 雲端</th><th>Check 驗證</th></tr>';
-  const ex = EX.map((e, i) => e.kind === 'cw' ? '' : tr(i, 'Example ' + e.id)).join('');
-  const cw = EX.map((e, i) => e.kind === 'cw' ? tr(i, 'CW ' + e.id.slice(3)) : '').join('');
-  $('prepBody').innerHTML = `<table><thead>${head}</thead><tbody>${ex}${cw}</tbody></table>`;
+  const body = [1, 2, 3, 4].map(u => {
+    const ex = EX.map((e, i) => e.kind === 'cw' || unitOf(i) !== u ? '' : tr(i, 'Example ' + e.id)).join('');
+    const cw = EX.map((e, i) => e.kind !== 'cw' || unitOf(i) !== u ? '' : tr(i, 'CW ' + e.id.slice(3))).join('');
+    return ex || cw ? `<tr class="unit"><th colspan="4">${UNITS[u]}</th></tr>${ex}${cw}` : '';
+  }).join('');
+  $('prepBody').innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 $('bPrep').onclick = () => { if (!TEACH()) return; $('prepMsg').textContent = ''; prepRows(); $('prepDlg').showModal(); };
 $('prepClose').onclick = () => $('prepDlg').close();
 $('prepBody').addEventListener('click', e => { const r = e.target.closest('tr[data-i]'); if (r) { $('prepDlg').close(); selectEx(+r.dataset.i); } });
 /* Visit every task, run all tests, collect C++. 逐題打開、跑測試、收集程式碼。 */
+let SWEEP = false;
 async function prepSweep(each){
   const back = cur, out = [];
+  SWEEP = true;
   for (let i = 0; i < EX.length; i++) {
     selectEx(i);
     await new Promise(r => setTimeout(r, 150));
     let passed = 0;
-    try { const prog = compile(); EX[i].tests.forEach(([inp, exp]) => { const r = execute(prog, inp, false); if (!r.err && judge(r.out, exp)[0] === 'pass') passed++; }); } catch(e){ passed = 0; }
+    if (!forbidHit(i)) { try { const prog = compile(); EX[i].tests.forEach(([inp, exp]) => { const r = execute(prog, inp, false); if (!r.err && judge(r.out, exp)[0] === 'pass') passed++; }); } catch(e){ passed = 0; } }
     CHECK[taskId(i)] = {passed, total:EX[i].tests.length};
     out.push({i, passed, code:codeLines.join('\n')});
     if (each) each(i);
   }
+  SWEEP = false;
   selectEx(back);
   return out;
 }
@@ -1794,26 +2349,165 @@ $('prepExport').onclick = async () => {
   const d = new Date(), p = n => String(n).padStart(2, '0');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([txt], {type:'text/plain;charset=utf-8'}));
-  a.download = `Unit4_Prep_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}.txt`;
+  a.download = `BlocklyLab_Prep_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}.txt`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   $('prepMsg').textContent = 'Downloaded 已下載'; prepRows(); b.disabled = false;
 };
 
+/* ================= 🗺️ Quest map 關卡冒險地圖 ================= */
+function openMap(){
+  if (!USER) return;
+  let html = '';
+  for (const u of [1, 2, 3, 4]) {
+    const ids = EX.map((e, i) => i).filter(i => unitOf(i) === u); if (!ids.length) continue;
+    const done = ids.filter(i => statusOf(i) === 'done').length;
+    html += `<div class="qch"><h4>${UNITS[u]}</h4><span class="qbar"><i style="width:${100 * done / ids.length}%"></i></span><span class="hint">${done} / ${ids.length}</span></div><div class="qgrid">` +
+      ids.map(i => {
+        const e = EX[i], st = statusOf(i), n = starsOf(i);
+        const tag = st === 'doing' && passedOf(i) ? '<span class="qtag">● passed, not saved 已通過未儲存</span>' : st === 'doing' ? '<span class="qtag">● in progress 挑戰中</span>' : '';
+        return `<button class="qcard st-${st}${e.boss ? ' boss' : ''}${i === cur ? ' cur' : ''}" data-i="${i}"><span class="qid">${taskLabel(i)}${e.boss ? ' · 👑 Boss' : ''}</span><span class="qt">${e.title}<br><span class="hint">${e.zh}</span></span>${tag}<span class="qs">${starTxt(n)}</span></button>`;
+      }).join('') + '</div>';
+  }
+  const all = EX.filter((e, i) => statusOf(i) === 'done').length, stars = EX.reduce((a, e, i) => a + starsOf(i), 0);
+  $('mapSum').textContent = `Cleared 已通關 ${all} / ${EX.length} · ⭐ ${stars}`;
+  $('mapBody').innerHTML = html;
+  if (!$('mapDlg').open) $('mapDlg').showModal();
+  const c = $('mapBody').querySelector('.qcard.cur'); if (c) c.scrollIntoView({block:'center'});
+}
+$('bMap').onclick = openMap;
+$('mapClose').onclick = () => $('mapDlg').close();
+$('mapBody').addEventListener('click', e => { const c = e.target.closest('.qcard'); if (c) { $('mapDlg').close(); selectEx(+c.dataset.i); } });
+
+/* ================= 🧩 Warm-up puzzle (SortableJS, ▲▼ fallback) 拼圖暖身 ================= */
+let pzSortable = null;
+function setMode(m){
+  const pz = m === 'pz' && !!EX[cur].parsons;
+  $('blocks').classList.toggle('pz-on', pz); $('parsonsView').hidden = !pz;
+  $('modeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === (pz ? 'pz' : 'bk')));
+  if (!pz) setTimeout(() => Blockly.svgResize(ws), 0);
+}
+$('modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+const pzEsc = t => esc(t);
+function pzItem(t){ return `<li class="pz-item" data-t="${esc(t).replace(/"/g, '&quot;')}"><span class="pz-grip" aria-hidden="true">⋮⋮</span><code>${pzEsc(t)}</code><button class="btn" data-a="up" title="Up 上移">▲</button><button class="btn" data-a="dn" title="Down 下移">▼</button><button class="btn" data-a="rm" title="Remove (wrong line) 移除干擾項">✕</button></li>`; }
+function pzShuffle(){
+  const p = EX[cur].parsons; if (!p) return;
+  const all = p.lines.concat(p.distractors || []);
+  let a;
+  do { a = all.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } }
+  while (all.length > 2 && a.slice(0, p.lines.length).join('\n') === p.lines.join('\n'));
+  $('pzList').innerHTML = a.map(pzItem).join(''); $('pzTray').innerHTML = '';
+  $('pzMsg').className = 'hint'; $('pzMsg').textContent = tmeta(cur).parsons ? '✓ Solved before 已完成過 — try again for fun! 可再玩一次' : 'Put the lines in order, then press ✓ Check. / 排好後按「檢查」。';
+}
+function setupParsons(){
+  const p = EX[cur].parsons;
+  $('modeSeg').hidden = !p;
+  if (pzSortable) { try { pzSortable.destroy(); } catch(e){} pzSortable = null; }
+  if (!p) { setMode('bk'); return; }
+  $('modeSeg').querySelector('[data-m="pz"]').classList.toggle('dot', !tmeta(cur).parsons);
+  $('pzTitle').innerHTML = '🧩 ' + p.title;
+  pzShuffle();
+  if (window.Sortable) pzSortable = window.Sortable.create($('pzList'), {animation:REDUCED() ? 0 : 150, ghostClass:'pz-ghost', filter:'button', preventOnFilter:false, onEnd:pzClear});
+  setMode('bk');
+}
+function pzClear(){ $('pzList').querySelectorAll('.pz-item').forEach(li => li.classList.remove('ok', 'bad')); }
+$('pzList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const li = b.closest('li'), a = b.dataset.a;
+  if (a === 'up' && li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling);
+  else if (a === 'dn' && li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li);
+  else if (a === 'rm') { const c = document.createElement('button'); c.className = 'pz-chip'; c.dataset.t = li.dataset.t; c.textContent = li.dataset.t.trim(); c.title = 'Put back 放回'; $('pzTray').appendChild(c); li.remove(); }
+  pzClear();
+});
+$('pzTray').addEventListener('click', e => { const c = e.target.closest('.pz-chip'); if (!c) return; $('pzList').insertAdjacentHTML('beforeend', pzItem(c.dataset.t)); c.remove(); pzClear(); });
+$('pzShuffle').onclick = pzShuffle;
+/* Pure check: lines = correct order; any distractor left in the list is wrong. 純檢查函式（測試腳本亦使用）。 */
+function parsonsCheck(order, p){
+  const bad = order.findIndex(t => !p.lines.includes(t));
+  if (bad >= 0) return {ok:false, at:bad, why:'distractor'};
+  if (order.length < p.lines.length) return {ok:false, at:-1, why:'missing'};
+  const at = order.findIndex((t, k) => t !== p.lines[k]);
+  return at < 0 ? {ok:true} : {ok:false, at, why:'order'};
+}
+$('pzCheck').onclick = () => {
+  const p = EX[cur].parsons; if (!p) return;
+  const items = [...$('pzList').querySelectorAll('.pz-item')], order = items.map(li => li.dataset.t), r = parsonsCheck(order, p);
+  pzClear();
+  const msg = $('pzMsg');
+  if (r.ok) {
+    items.forEach(li => li.classList.add('ok'));
+    const first = !tmeta(cur).parsons;
+    tmetaSet(cur, {parsons:true});
+    msg.className = 'msg ok'; msg.innerHTML = `🎉 Puzzle solved! 拼圖完成！${first ? ' ⭐ 3rd star unlocked once you pass the task 通關後可得第 3 粒星。' : ''} Now build the real task with 🧱 blocks. 現在用積木做正式題目吧！`;
+    $('modeSeg').querySelector('[data-m="pz"]').classList.remove('dot');
+    confettiBurst(true); renderProblem(); renderPills();
+    return;
+  }
+  msg.className = 'msg warn';
+  if (r.why === 'distractor') { items[r.at].classList.add('bad'); shake(items[r.at]); msg.textContent = 'A wrong line (distractor) is still in the program — press ✕ to remove it. / 還有錯誤的干擾項，按 ✕ 移除。'; }
+  else if (r.why === 'missing') { shake($('pzTray')); msg.textContent = 'A needed line is in 🗑️ — click it to put it back. / 有需要的一行被移除了，按一下放回。'; }
+  else { items.slice(0, r.at).forEach(li => li.classList.add('ok')); items[r.at].classList.add('bad'); shake(items[r.at]); msg.textContent = `Lines 1–${r.at} are right; line ${r.at + 1} is not in the right place. / 第 1 至 ${r.at} 行正確，第 ${r.at + 1} 行位置不對。`; }
+};
+
+/* ================= 🔦 Tour + spotlight (driver.js, with fallback) 新手導覽及指路 ================= */
+const hasDriver = () => !!(window.driver && window.driver.js && window.driver.js.driver);
+const visible = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+function runTour(){
+  if (!USER) return;
+  metaSet({tour:1});
+  showPane('run'); setMode('bk');
+  const steps = [
+    {element:'#bMap', popover:{title:'🗺️ Quest map 關卡地圖', description:'Start at Chapter 1 and clear one task at a time. Green = cleared. / 由第 1 章開始，一關一關闖；綠色 = 已通關。', side:'bottom'}},
+    {element:'#problem', popover:{title:'📄 Problem 題目', description:'Read the task and the Sample. Stuck? Open 💡 one hint layer at a time, or press 🔦 Show me. / 看題目和範例；卡住就打開 💡 錦囊或按 🔦 指路。', side:'right'}},
+    {element:'#blocklyDiv', popover:{title:'🧱 Blocks 積木', description:'Pick a category on the left, then drag blocks into <code>int main()</code>. / 在左邊選分類，把積木拖進 int main()。', side:'right'}},
+    {element:'#bTest', popover:{title:'✓ Test all 全部測試', description:'All tests pass → silent confetti 🎉 and it saves by itself. You can also press 💾 Save. / 全對會放彩帶並自動儲存；亦可按 💾 儲存。', side:'left'}}
+  ].filter(s => visible(document.querySelector(s.element)));
+  if (!hasDriver()) { $('tourDlg').showModal(); return; }
+  window.driver.js.driver({showProgress:true, popoverClass:'lab-pop', nextBtnText:'Next 下一步 →', prevBtnText:'← Back 上一步', doneBtnText:'Done 完成 ✓', progressText:'{{current}} / {{total}}',
+    animate:!REDUCED(), steps}).drive();
+}
+$('bTour').onclick = runTour;
+$('tourOk').onclick = () => $('tourDlg').close();
+function maybeTour(){ if (USER && !metaAll().tour) setTimeout(runTour, 600); }
+/* 🔦 Show me: open + spotlight the toolbox category this task needs. 指路：打開並聚焦要用的積木分類。 */
+function spotlight(){
+  setMode('bk');
+  const name = SPOT_CAT[EX[cur].spot || ({1:'io', 2:'logic', 3:'loop', 4:'vec'})[unitOf(cur)]] || 'I/O';
+  const tbx = ws.getToolbox && ws.getToolbox();
+  const item = tbx && tbx.getToolboxItems().find(it => it.getName && it.getName().startsWith(name));
+  if (item) tbx.setSelectedItem(item);
+  const row = [...document.querySelectorAll('.blocklyToolboxDiv .blocklyTreeRow, .blocklyToolboxDiv .blocklyToolboxCategory')].find(el => el.textContent.trim().startsWith(name));
+  const target = row || document.querySelector('.blocklyToolboxDiv');
+  const tip = `Open <b>${esc(name)}</b> and look for the block in your hint. / 打開「${esc(name)}」分類，找錦囊提到的積木。`;
+  if (hasDriver() && target) {
+    window.driver.js.driver({popoverClass:'lab-pop', animate:!REDUCED(), doneBtnText:'OK 明白'}).highlight({element:target, popover:{title:'🔦 Here 在這裏', description:tip, side:'right'}});
+  } else if (target) { target.classList.add('spot-ring'); setTimeout(() => target.classList.remove('spot-ring'), 2500); }
+}
+/* Libraries are optional: if a CDN is blocked, try a second CDN, else the lab still works without them. 套件載入失敗時改用備用 CDN；仍失敗亦不影響主程式。 */
+window.addEventListener('load', () => {
+  const alt = [['confetti', 'https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js'], ['Sortable', 'https://unpkg.com/sortablejs@1.15.6/Sortable.min.js'], ['driver', 'https://unpkg.com/driver.js@1.3.1/dist/driver.js.iife.js']];
+  alt.forEach(([g, src]) => {
+    if (window[g]) return;
+    const s = document.createElement('script'); s.src = src; s.onload = () => { if (g === 'Sortable') setupParsons(); }; document.head.appendChild(s);
+    if (g === 'driver') { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://unpkg.com/driver.js@1.3.1/dist/driver.css'; document.head.appendChild(l); }
+  });
+  if (window.Sortable && EX[cur].parsons && !pzSortable) setupParsons();
+});
+
+const startIdx = () => { const i = USER ? idxOf(metaAll().last || '') : -1; return i >= 0 ? i : 0; };
 setUser(USER);
 if (USER) api('load', {token:USER.token}).then(r => { mergeSaved(r.saved); selectEx(cur); }).catch(() => {});
 else setTimeout(openLogin, 0);
 
 /* ================= Toolbar ================= */
-$('exTabs').innerHTML = EX.map((e, i) => e.kind === 'cw' ? '' : `<button data-i="${i}">${e.id} ${e.title} <small>${e.zh}</small></button>`).join('');
 $('exTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectEx(+b.dataset.i); });
-$('cwSel').innerHTML = '<option value="">ClassWork 課堂練習 ▾</option>' + EX.map((e, i) => e.kind === 'cw' ? `<option value="${i}">${e.id.slice(3)} · ${e.title} ${e.zh}</option>` : '').join('');
-$('cwSel').onchange = e => { if (e.target.value !== '') selectEx(+e.target.value); else selectEx(cur); };
-$('bStarter').onclick = () => { if (confirmReplace()) loadBody(starter()); };
+$('bStarter').onclick = () => { if (confirmReplace()) loadBody(starterFor(cur)); };
 $('bClear').onclick = () => { if (confirmReplace()) loadBody([]); };
 $('bUndo').onclick = () => ws.undo(false);
 $('bRedo').onclick = () => ws.undo(true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('clearCard').hidden) hideClear(); });
 
-selectEx(0);
+selectEx(startIdx());
+if (USER) maybeTour();
 </script>
 </body>
 </html>
