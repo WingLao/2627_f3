@@ -200,15 +200,30 @@ header h1 small{font-weight:400;color:var(--muted);margin-left:6px}
 .tabs-ex button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 /* Golden 3 columns: problem | blocks | code + Run/Trace/Flowchart tabs. "four" = flowchart gets its own column.
    黃金三欄：題目｜積木｜程式碼＋分頁；four = 流程圖獨立第四欄（投影講解用）。 */
-.app{display:grid;grid-template-columns:290px minmax(0,1.25fr) minmax(360px,1fr);height:calc(100vh - var(--hh));min-height:560px}
-.app.noprob{grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr)}
-.app.noprob #problem{display:none}
+.app{display:grid;grid-template-columns:var(--cols,minmax(0,1.4fr) minmax(260px,.9fr) minmax(300px,1fr));height:calc(100vh - var(--hh));min-height:560px}
+/* 👀 Panel chooser: students switch each panel on / off. 介面選擇：學生自行開關每個介面。 */
+.app.hide-prob #problem,.app.hide-blk #blocks,.app.hide-code #codeCol,.app.hide-run #runCol{display:none!important}
 #flowCol{display:none!important}
-.app.four{grid-template-columns:290px minmax(0,1.3fr) minmax(330px,1fr) minmax(300px,.95fr)}
-.app.four.noprob{grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr) minmax(300px,.95fr)}
 .app.four #flowCol{display:flex!important}
 .app.four .ptabs button[data-p="flow"]{display:none}
-#mid,#flowCol{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-height:0}
+#codeCol,#runCol,#flowCol{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-height:0}
+#viewSeg{display:inline-flex;gap:0;border:1px solid rgba(255,255,255,.28);border-radius:8px;overflow:hidden;flex:0 0 auto}
+#viewSeg .vlab{color:#c9d6e2;font-size:10px;padding:0 6px;align-self:center;white-space:nowrap}
+#viewSeg button{border:0;border-left:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#c9d6e2;padding:5px 9px;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+#viewSeg button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+#viewSeg button:not(.on){text-decoration:line-through;text-decoration-color:rgba(255,255,255,.35)}
+.more{position:relative;flex:0 0 auto}
+.more>summary{list-style:none;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.24);color:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:11px;white-space:nowrap}
+.more>summary::-webkit-details-marker{display:none}
+.more .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:190px}
+.more .menu .btn{text-align:left;white-space:nowrap}
+.more .menu .btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#taskLine{display:none;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 9%,var(--panel));font-size:11.5px;cursor:pointer;min-width:0}
+.app.hide-prob #taskLine{display:flex}
+#taskLine .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#taskLine b{color:var(--accent)}
+#runCol #inp{min-height:72px;font-size:13px}
+#runCol #bRun{font-size:13px;padding:7px 16px}
 #flowWrap{flex:1;overflow:auto;background:var(--code-bg);min-height:0}
 .legend{font-weight:400;color:var(--muted);font-size:9.5px;white-space:normal}
 header{flex-wrap:nowrap}
@@ -264,7 +279,7 @@ select.btn{padding:5px 6px}
 #blocklyDiv{flex:1;min-height:0;position:relative}
 .card-head{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600}
 .card-head .sp{flex:1}
-#codeWrap{flex:0 0 46%;overflow:auto;background:var(--code-bg);border-bottom:1px solid var(--line)}
+#codeWrap{flex:1 1 auto;min-height:0;overflow:auto;background:var(--code-bg);border-bottom:1px solid var(--line)}
 #code{margin:0;padding:8px 0;font-size:11px;line-height:1.55;counter-reset:ln}
 #code .ln{display:block;padding:0 12px 0 44px;position:relative;white-space:pre;cursor:pointer}
 #code .ln::before{counter-increment:ln;content:counter(ln);position:absolute;left:0;width:32px;text-align:right;color:var(--com);opacity:.7}
@@ -319,16 +334,18 @@ table.res td pre{margin:0;white-space:pre-wrap;font:10px "JetBrains Mono",monosp
 #flow .node.fc-cur .nodeLabel,#flow .node.fc-cur text{color:#1f2328 !important;fill:#1f2328 !important}
 #flow .node.fc-sel rect,#flow .node.fc-sel polygon,#flow .node.fc-sel path{stroke:#d9822b !important;stroke-width:2.5px !important;stroke-dasharray:5 3}
 @media (max-width:1100px){
-  .app,.app.noprob,.app.four,.app.four.noprob{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto}
+  .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;height:auto}
   #problem{grid-column:1 / -1;max-height:300px;border-right:0;border-bottom:1px solid var(--line)}
   #blocks{grid-column:1 / -1;height:62vh;min-height:460px}
-  #mid,#flowCol{height:80vh;min-height:520px;border-top:1px solid var(--line)}
-  #mid{border-left:0}
+  #codeCol,#runCol,#flowCol{height:70vh;min-height:420px;border-top:1px solid var(--line)}
+  #codeCol{border-left:0}
+  .app.hide-code #runCol,.app.hide-run #codeCol{grid-column:1 / -1;border-left:0}
 }
 @media (max-width:760px){
-  .app,.app.noprob,.app.four,.app.four.noprob{display:block}
+  .app{display:block}
   #blocks{height:70vh}
-  #mid,#flowCol{height:auto;border-left:0}
+  #codeCol,#runCol,#flowCol{height:auto;border-left:0}
+  #viewSeg .vlab{display:none}
   #codeWrap{max-height:50vh}
   #flowWrap{max-height:70vh}
   .pane{overflow:visible}
@@ -356,7 +373,7 @@ html.preview #bView{background:var(--warn);border-color:var(--warn);color:#1f232
 #loginDlg .row{display:flex;gap:8px;margin-top:6px}
 #loginDlg .row .sp{flex:1}
 /* Login gate: nothing visible before login. 未登入不顯示任何內容。 */
-html.locked main.app,html.locked #wb,html.locked header .tabs-ex,html.locked #bMap,html.locked #bTour,html.locked #bProb,html.locked #bWb,html.locked #bProj,html.locked #clearCard{visibility:hidden}
+html.locked main.app,html.locked #wb,html.locked header .tabs-ex,html.locked #bMap,html.locked #bTour,html.locked #viewSeg,html.locked #bWb,html.locked #bProj,html.locked #clearCard{visibility:hidden}
 html.locked #lgCancel{display:none}
 html.locked #loginDlg::backdrop{background:var(--bg)}
 html.proj table.res,html.proj table.res td pre{font-size:13px}
@@ -497,7 +514,10 @@ table.res tr.flip td:last-child{animation:flipIn .25s ease-out both}
 html.proj .qcard .qt{font-size:14px}
 html.proj .hlayer,html.proj #problem .story{font-size:13.5px}
 html.proj .pz-item code{font-size:15px}
-@media (max-width:1500px){ header .quest .ql,header #bTour .tl{display:none} }
+@media (max-width:1500px){ header .quest .ql{display:none} }
+@media (max-width:1250px){ #viewSeg .vlab{display:none} #viewSeg button .vz{display:none} }
+@media (max-width:1500px){ #codeCol .card-head .legend{display:none} }
+@media (max-width:760px){ header{flex-wrap:wrap;row-gap:6px} header .tabs-ex{order:9;flex:1 1 100%} }
 @media (prefers-reduced-motion: reduce){
   .shake,#clearCard.pop,table.res tr.flip td:last-child{animation:none}
   .qbar i{transition:none}
@@ -513,18 +533,21 @@ html.proj .pz-item code{font-size:15px}
   <button class="btn quest" id="bMap" title="Quest map: every chapter and task / 關卡地圖：所有章節及題目"><span>🗺️</span><span class="ql">Map 關卡地圖</span><b id="qCount">0/0</b><span class="qbar"><i id="qBar"></i></span></button>
   <div class="tabs-ex" id="exTabs"></div>
   <span class="sp"></span>
-  <button class="btn" id="bTour" title="Replay the beginner tour / 重播新手導覽">🔦<span class="tl"> Tour 導覽</span></button>
-  <button class="btn" id="bTheme" title="Light / dark theme 淺色 / 深色">🌙</button>
+  <div id="viewSeg" role="group" aria-label="Show panels 顯示介面"><span class="vlab">Show 顯示：</span><button data-v="prob" title="Problem 題目">📄<span class="vz"> 題目</span></button><button data-v="blk" title="Blocks 積木">🧱<span class="vz"> 積木</span></button><button data-v="code" title="C++ code 程式碼">💻<span class="vz"> 程式碼</span></button><button data-v="run" title="Input, Run &amp; Test 輸入及執行">▶<span class="vz"> 執行</span></button></div>
   <button class="btn tog" id="bView" hidden title="Preview what students see / 預覽學生看到的畫面">👁 Student view 學生畫面</button>
   <button class="btn" id="bPrep" hidden title="Lesson prep: saved status of every task / 備課：所有題目的儲存狀態">📋 Prep 備課</button>
   <button class="btn" id="bLogin" title="Student login 學生登入">🔑 Login 登入</button>
-  <button class="btn tog" id="bProb" title="Show / hide the problem / 顯示或隱藏題目">📄 Problem 題目</button>
-  <button class="btn tog" id="bWb" title="Notes and drawings for this example / 本題的白板筆記">📝 Whiteboard 白板筆記</button>
-  <button class="btn tog" id="bProj" title="Bigger text for the projector / 放大字體">🖥 Projector 投影</button>
+  <details class="more" id="moreMenu"><summary title="More tools 更多工具">⋯ More 更多</summary><div class="menu">
+    <button class="btn" id="bTour" title="Replay the beginner tour / 重播新手導覽">🔦 Tour 導覽</button>
+    <button class="btn" id="bTheme" title="Light / dark theme 淺色 / 深色">🌙 Dark 深色</button>
+    <button class="btn tog" id="bWb" title="Notes and drawings for this example / 本題的白板筆記">📝 Whiteboard 白板筆記</button>
+    <button class="btn tog" id="bProj" title="Bigger text for the projector / 放大字體">🖥 Projector 投影</button>
+  </div></details>
 </header>
 <main class="app">
   <section id="problem"></section>
   <section id="blocks">
+    <div id="taskLine" title="Open the full problem 打開完整題目"><span class="tt" id="taskTxt"></span><button class="btn" id="bOpenProb">📄 題目 Problem</button></div>
     <div class="toolbar">
       <span class="seg" id="modeSeg" hidden><button data-m="pz" title="Warm-up puzzle: put real C++ lines in order / 拼圖暖身：把 C++ 排好次序">🧩 拼圖暖身</button><button data-m="bk" class="on" title="Build with blocks / 用積木建構">🧱 積木建構</button></span>
       <button class="btn bonly" id="bStarter" title="Load starter blocks / 載入起始積木">Starter 起始</button>
@@ -549,12 +572,14 @@ html.proj .pz-item code{font-size:15px}
       <div class="pz-foot"><span id="pzMsg" class="hint"></span><span style="display:flex;gap:6px"><button class="btn" id="pzShuffle">🔀 Shuffle 重新洗牌</button><button class="btn pri" id="pzCheck">✓ Check 檢查拼圖</button></span></div>
     </div>
   </section>
-  <section id="mid">
+  <section id="codeCol">
     <div class="card-head">💻 C++ Code 程式碼 <span class="legend">click a line → block 點行找積木</span><span class="sp"></span><button class="btn" id="bCopy">Copy 複製</button><button class="btn tog" id="bFour" title="Flowchart in its own column (for the projector) / 流程圖獨立一欄（投影講解）">⇥ 4 欄</button></div>
     <div id="codeWrap"><pre id="code"></pre></div>
+  </section>
+  <section id="runCol">
     <div class="ptabs"><button class="on" data-p="run">▶ Run &amp; Test 執行測試</button><button data-p="trace">🎬 Trace 逐步動畫</button><button data-p="flow">🔀 Flowchart 流程圖</button></div>
     <div class="pane" id="pane-run">
-      <label class="small">Input 輸入（stdin）</label>
+      <label class="small" for="inp">⌨️ Input 輸入（stdin）— type here, then press ▶ Run / 在這裏輸入，再按「執行」</label>
       <textarea id="inp" spellcheck="false"></textarea>
       <div class="chips" id="inChips"></div>
       <div class="row">
@@ -587,7 +612,7 @@ html.proj .pz-item code{font-size:15px}
   </section>
   <section id="flowCol">
     <div id="flowBox">
-      <div class="card-head">🔀 Flowchart 流程圖 <span class="legend">◇ decision 判斷　▱ input/output 輸入輸出　▭ step 步驟</span><span class="sp"></span><button class="btn" id="bCopyMm" title="Copy as Mermaid for .md notes / 複製到 .md 筆記">Copy Mermaid</button></div>
+      <div class="card-head">🔀 Flowchart 流程圖 <span class="legend">◇ decision 判斷　▱ input/output 輸入輸出　▭ step 步驟</span><span class="sp"></span><button class="btn" id="bSendWb" title="Send flowchart to whiteboard for editing / 送到白板繼續編輯與標註">📝 送到白板</button><button class="btn" id="bCopyMm" title="Copy as Mermaid for .md notes / 複製到 .md 筆記">Copy Mermaid</button></div>
       <div id="flowWrap"><div id="flow"></div></div>
     </div>
   </section>
@@ -639,6 +664,7 @@ html.proj .pz-item code{font-size:15px}
 </dialog>
 <aside id="wb" hidden aria-label="Whiteboard 白板筆記">
   <div class="card-head">📝 Whiteboard 白板筆記 <span class="legend" id="wbTitle"></span><span class="hint" id="wbStatus"></span><span class="sp"></span>
+    <button class="btn" id="wbImportFc" title="Import current blocks' flowchart into whiteboard / 把目前積木的流程圖匯入白板">🔀 匯入流程圖</button>
     <button class="btn" id="wbFull" title="Full screen / 全螢幕">⤢</button><button class="btn" id="wbClose" title="Close / 收起">✕</button></div>
 </aside>
 
@@ -1364,7 +1390,7 @@ const ws = Blockly.inject('blocklyDiv', {
 darkQ.addEventListener('change', () => { ws.setTheme(isDark() ? THEME_D : THEME_L); themeBtn(); });
 new ResizeObserver(() => Blockly.svgResize(ws)).observe(document.getElementById('blocklyDiv'));
 /* ☀️ / 🌙 manual theme (re-uses the CSS theme variables; saved in localStorage). 手動深淺色。 */
-function themeBtn(){ const b = document.getElementById('bTheme'); if (b) { b.textContent = isDark() ? '☀️' : '🌙'; b.title = isDark() ? 'Light theme 淺色' : 'Dark theme 深色'; } }
+function themeBtn(){ const b = document.getElementById('bTheme'); if (b) { b.textContent = isDark() ? '☀️ Light 淺色' : '🌙 Dark 深色'; b.title = isDark() ? 'Light theme 淺色' : 'Dark theme 深色'; } }
 function setTheme(t){
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('vecBlockly_theme', t); } catch(e){}
@@ -1510,6 +1536,7 @@ function renderProblem(){
     ${e.mistakes ? `<details><summary>⚠️ Common mistakes 常見錯誤</summary><ul>${e.mistakes.map(x => `<li>${x}</li>`).join('')}</ul></details>` : ''}
     ${e.tries ? `<details><summary>🧪 Try 試一試</summary><ul>${e.tries.map(x => `<li>${x}</li>`).join('')}</ul></details>` : ''}${teacherNote()}`;
   }
+  if (typeof renderTaskLine === 'function') renderTaskLine();
 }
 $('problem').addEventListener('click', e => {
   const o = e.target.closest('#quiz button.opt');
@@ -2014,6 +2041,7 @@ function showPane(p){
 /* ⇥ 4 columns: the flowchart moves out of the tab into its own column (projector). 流程圖獨立第四欄。 */
 function setFour(on){
   document.querySelector('.app').classList.toggle('four', on); $('bFour').classList.toggle('on', on);
+  if (typeof layoutCols === 'function') layoutCols();
   (on ? $('flowCol') : $('pane-flow')).appendChild($('flowBox'));
   store.set('vecBlockly_four', on ? '1' : '0');
   if (on && !$('pane-flow').hidden) showPane('run');
@@ -2030,14 +2058,18 @@ function buildFlow(){
   if (!main) return null;
   C.init && C.init(ws); C.isInitialized = true;
   let k = 0;
-  const lines = ['flowchart TD'], map = {}, rev = {};
+  const lines = ['flowchart TD'], map = {}, rev = {}, nodes = [], edges = [];
   const node = (b, shape, text) => {
     const id = 'n' + (k++), q = '"' + mmEsc(text) + '"';
     lines.push(id + ({rect:`[${q}]`, io:`[/${q}/]`, dia:`{${q}}`, hex:`{{${q}}}`, term:`([${q}])`})[shape]);
+    nodes.push({id, shape, text});
     if (b) { if (!map[b.id]) map[b.id] = id; rev[id] = b.id; }
     return id;
   };
-  const link = (ins, to) => ins.forEach(([from, lab]) => lines.push(lab ? `${from} -->|"${mmEsc(lab)}"| ${to}` : `${from} --> ${to}`));
+  const link = (ins, to) => ins.forEach(([from, lab]) => {
+    lines.push(lab ? `${from} -->|"${mmEsc(lab)}"| ${to}` : `${from} --> ${to}`);
+    edges.push({from, to, label: lab || ''});
+  });
   function build(b, ins){
     for (; b; b = b.getNextBlock()) {
       const t = b.type;
@@ -2073,7 +2105,7 @@ function buildFlow(){
   const e = node(null, 'term', 'return 0; 結束'); map['__end'] = e;
   link(build(main.getInputTargetBlock('BODY'), [[s, '']]), e);
   lines.push('classDef io fill:#dceefb,stroke:#2E86AB', 'classDef dia fill:#efe6fa,stroke:#7B5EA7');
-  return {text:lines.join('\n'), map, rev};
+  return {text:lines.join('\n'), map, rev, nodes, edges};
 }
 function mmInit(){ if (window.mermaid) mermaid.initialize({startOnLoad:false, securityLevel:'strict', theme:isDark() ? 'dark' : 'neutral',
   themeVariables:{fontFamily:'"JetBrains Mono","Noto Sans TC",monospace', fontSize:document.documentElement.classList.contains('proj') ? '15px' : '11px'}, flowchart:{curve:'basis', nodeSpacing:28, rankSpacing:34, useMaxWidth:false}}); }
@@ -2112,7 +2144,7 @@ function flowMark(blockId, cls, scroll){
 }
 /* ================= Whiteboard 白板筆記 ================= */
 const WB_FILE = 'Whiteboard_202611231531.html';
-let wbReady = false, wbReq = 0, wbEx = 0, wbTimer = null;
+let wbReady = false, wbReq = 0, wbEx = 0, wbTimer = null, wbPendingFlow = null;
 const wbPending = {};
 const wbFrame = () => document.querySelector('#wb iframe');
 /* Whiteboard notes are kept per login, so a teacher's notes never show for a student on a shared PC. 白板筆記按帳戶分開。 */
@@ -2142,10 +2174,20 @@ async function wbSwitch(){ if (!wbReady) return; await wbSave(); wbLoad(); }
 window.addEventListener('message', e => {
   const fr = wbFrame(); if (!fr || e.source !== fr.contentWindow) return;
   const d = e.data || {};
-  if (d.type === 'oj:ready') { wbReady = true; wbLoad(); }
+  if (d.type === 'oj:ready') {
+    wbReady = true; wbLoad();
+    if (wbPendingFlow) { const f = wbPendingFlow; wbPendingFlow = null; wbPost({type:'oj:importFlow', nodes:f.nodes, edges:f.edges}); }
+  }
   else if (d.type === 'oj:dirty' && d.dirty) { wbStat('Editing… 編輯中'); clearTimeout(wbTimer); wbTimer = setTimeout(wbSave, 1200); }
   else if (d.type === 'oj:data') { const r = wbPending[d.reqId]; if (r) { delete wbPending[d.reqId]; r(d.board); } }
 });
+function wbImportFlow(){
+  const r = buildFlow();
+  if (!r || !r.nodes || !r.nodes.length) { wbStat('請先放回 int main() 積木'); return; }
+  if ($('wb').hidden) setWb(true);
+  if (wbReady) wbPost({type:'oj:importFlow', nodes:r.nodes, edges:r.edges});
+  else wbPendingFlow = {nodes:r.nodes, edges:r.edges};
+}
 function setWb(on){
   if (on && !wbFrame()) { const fr = document.createElement('iframe'); fr.src = WB_FILE; fr.title = 'Whiteboard 白板筆記'; $('wb').appendChild(fr); }
   if (!on) wbSave();
@@ -2154,19 +2196,51 @@ function setWb(on){
 $('bWb').onclick = () => setWb($('wb').hidden);
 $('wbClose').onclick = () => setWb(false);
 $('wbFull').onclick = () => $('wb').classList.toggle('full');
+$('wbImportFc').onclick = wbImportFlow;
+$('bSendWb').onclick = wbImportFlow;
 window.addEventListener('beforeunload', () => { if (wbReady) wbSave(); });
 
 new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
 
 /* layout toggles 版面切換 */
-function setProb(on){ document.querySelector('.app').classList.toggle('noprob', !on); $('bProb').classList.toggle('on', on); store.set('vecBlockly_prob', on ? '1' : '0'); }
+/* 👀 Panel chooser 介面選擇. Default = blocks + code + run (input box ready). Saved per account. 預設：積木＋程式碼＋執行；按帳戶記住。 */
+const VIEWS = ['prob', 'blk', 'code', 'run'], VIEW_DEF = ['blk', 'code', 'run'];
+const viewKey = () => USER ? `vecBlockly_${USER.sid}_view` : 'vecBlockly_view';
+let VIEW = new Set(VIEW_DEF);
+function layoutCols(){
+  const app = document.querySelector('.app'), four = app.classList.contains('four');
+  const W = {prob:'280px', blk:'minmax(0,1.4fr)', code:'minmax(240px,.85fr)', run:'minmax(290px,1fr)'};
+  const cols = VIEWS.filter(v => VIEW.has(v)).map(v => W[v]);
+  if (four) cols.push('minmax(280px,.9fr)');
+  app.style.setProperty('--cols', cols.join(' '));
+}
+function setView(set, save = true){
+  VIEW = new Set(VIEWS.filter(v => set.has(v)));
+  if (!VIEW.size) VIEW = new Set(['run']);
+  const app = document.querySelector('.app');
+  VIEWS.forEach(v => app.classList.toggle('hide-' + v, !VIEW.has(v)));
+  document.querySelectorAll('#viewSeg button').forEach(b => { const on = VIEW.has(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  layoutCols();
+  if (save) store.set(viewKey(), [...VIEW].join(','));
+  if (VIEW.has('blk')) setTimeout(() => Blockly.svgResize(ws), 0);
+}
+function loadView(){ const s = store.get(viewKey()); setView(new Set(s ? s.split(',') : VIEW_DEF), false); }
+function toggleView(v){ const n = new Set(VIEW); n.has(v) ? n.delete(v) : n.add(v); setView(n); }
+const setProb = on => { const n = new Set(VIEW); on ? n.add('prob') : n.delete('prob'); setView(n); };
+$('viewSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) toggleView(b.dataset.v); });
+$('taskLine').onclick = () => setProb(true);
+$('moreMenu').addEventListener('click', e => { if (e.target.closest('.menu .btn')) $('moreMenu').open = false; });
+document.addEventListener('click', e => { if (!e.target.closest('#moreMenu')) $('moreMenu').open = false; });
+function renderTaskLine(){
+  const e = EX[cur], cw = e.kind === 'cw', plain = h => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  $('taskTxt').innerHTML = `<b>${cw ? e.id : 'Example ' + e.id}</b> · ${e.title} ${e.zh} — ${plain(e.en)}`;
+}
 function setProj(on){
   document.documentElement.classList.toggle('proj', on); $('bProj').classList.toggle('on', on); store.set('vecBlockly_proj', on ? '1' : '0');
   ws.setScale(on ? SCALE_PROJ : SCALE); mmInit(); fcLast = ''; renderFlow();
 }
-$('bProb').onclick = () => setProb(document.querySelector('.app').classList.contains('noprob'));
 $('bProj').onclick = () => setProj(!document.documentElement.classList.contains('proj'));
-{ const sp = store.get('vecBlockly_prob'); setProb(sp ? sp === '1' : window.innerWidth >= 1100); }   // 3 columns fit 1366×768 三欄適合電腦室螢幕
+setView(new Set(VIEW_DEF), false);   // per-account choice loads in setUser() 帳戶選擇在 setUser() 載入
 if (store.get('vecBlockly_proj') === '1') setProj(true);
 setFour(store.get('vecBlockly_four') === '1');
 
@@ -2228,6 +2302,7 @@ function setUser(u){
   if (typeof wbReady !== 'undefined' && wbReady && wbOwner !== (u ? u.sid : '')) wbSave().then(wbLoad);
   if (!u) SAVED = {};
   ALLB = u ? !!metaAll().allBlocks : false; tbKey = '';     // toolbox "show all" per account
+  loadView();                                                 // panel choice per account 介面選擇按帳戶
 }
 /* Server copy wins only when it is newer than this browser's copy. 伺服器版本較新時才覆蓋本機。 */
 function mergeSaved(saved){
@@ -2425,6 +2500,10 @@ function parsonsCheck(order, p){
   const bad = order.findIndex(t => !p.lines.includes(t));
   if (bad >= 0) return {ok:false, at:bad, why:'distractor'};
   if (order.length < p.lines.length) return {ok:false, at:-1, why:'missing'};
+  if (order.length > p.lines.length) {     // a distractor that looks like a real line (e.g. an extra "}") 與正確行相同的多餘干擾項
+    const k = order.findIndex((t, i) => t !== p.lines[i]);
+    return {ok:false, at:k < 0 ? p.lines.length : k, why:'distractor'};
+  }
   const at = order.findIndex((t, k) => t !== p.lines[k]);
   return at < 0 ? {ok:true} : {ok:false, at, why:'order'};
 }
@@ -2457,8 +2536,11 @@ function runTour(){
   showPane('run'); setMode('bk');
   const steps = [
     {element:'#bMap', popover:{title:'🗺️ Quest map 關卡地圖', description:'Start at Chapter 1 and clear one task at a time. Green = cleared. / 由第 1 章開始，一關一關闖；綠色 = 已通關。', side:'bottom'}},
+    {element:'#viewSeg', popover:{title:'👀 Show panels 顯示介面', description:'Turn each panel on or off: 📄 Problem, 🧱 Blocks, 💻 Code, ▶ Run. Open only what you need, one step at a time. / 自己選擇打開哪些介面：題目、積木、程式碼、執行；一步一步來。', side:'bottom'}},
+    {element:'#taskLine', popover:{title:'📄 Task 題目', description:'The task in one line. Click it to open the full problem, Sample and 💡 hints. / 一行題目；按一下打開完整題目、範例及錦囊。', side:'bottom'}},
     {element:'#problem', popover:{title:'📄 Problem 題目', description:'Read the task and the Sample. Stuck? Open 💡 one hint layer at a time, or press 🔦 Show me. / 看題目和範例；卡住就打開 💡 錦囊或按 🔦 指路。', side:'right'}},
     {element:'#blocklyDiv', popover:{title:'🧱 Blocks 積木', description:'Pick a category on the left, then drag blocks into <code>int main()</code>. / 在左邊選分類，把積木拖進 int main()。', side:'right'}},
+    {element:'#inp', popover:{title:'⌨️ Input 輸入', description:'Type the input here (the Sample is already filled in), then press ▶ Run to see the output. / 在這裏輸入（已填好範例），按「執行」看輸出。', side:'left'}},
     {element:'#bTest', popover:{title:'✓ Test all 全部測試', description:'All tests pass → silent confetti 🎉 and it saves by itself. You can also press 💾 Save. / 全對會放彩帶並自動儲存；亦可按 💾 儲存。', side:'left'}}
   ].filter(s => visible(document.querySelector(s.element)));
   if (!hasDriver()) { $('tourDlg').showModal(); return; }
